@@ -1,0 +1,9 @@
+.git
+.tools
+.hallmark
+.env*
+web/node_modules
+web/dist
+*.log
+*.exe
+*.out
