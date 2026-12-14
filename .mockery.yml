@@ -1,0 +1,10 @@
+all: false
+dir: '{{.InterfaceDir}}'
+filename: 'mock_{{.InterfaceName | snakecase}}_test.go'
+pkgname: '{{.SrcPackageName}}'
+structname: 'Mock{{.InterfaceName}}'
+template: testify
+packages:
+  github.com/EWEEEL/go-marketplace/internal/api:
+    interfaces:
+      Users:
