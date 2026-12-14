@@ -5,6 +5,8 @@ pkgname: '{{.SrcPackageName}}'
 structname: 'Mock{{.InterfaceName}}'
 template: testify
 packages:
-  github.com/EWEEEL/go-marketplace/internal/api:
+  github.com/EWEEEL/go-marketplace/internal/service:
     interfaces:
       Users:
+      Sessions:
+      Products:
