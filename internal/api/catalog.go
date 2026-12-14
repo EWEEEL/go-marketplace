@@ -266,6 +266,7 @@ func (s *Server) deleteProduct(w http.ResponseWriter, r *http.Request, uid int64
 	if n == 0 {
 		return missing
 	}
+	s.cleanup(r.Context())
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }

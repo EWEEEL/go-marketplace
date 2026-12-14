@@ -74,6 +74,9 @@ func (s *Server) Handler(static http.Handler) http.Handler {
 	route("GET /api/me/favorites", true, s.list)
 	route("PUT /api/products/{id}/favorite", true, s.favorite)
 	route("DELETE /api/products/{id}/favorite", true, s.favorite)
+	route("POST /api/products/{id}/images", true, s.upload)
+	route("DELETE /api/products/{id}/images/{image}", true, s.deleteImage)
+	route("GET /api/images/{image}", false, s.image)
 	return observe(m)
 }
 
