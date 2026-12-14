@@ -1,0 +1,39 @@
+name: Проверка маркетплейса
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Formatting, vet and unit tests
+        run: |
+          test -z "$(gofmt -l cmd internal sql integration)"
+          go mod verify
+          go vet -tags=integration ./...
+          go test -race ./...
+      - name: PostgreSQL and MinIO integration
+        run: docker compose -f compose.test.yaml up --build --abort-on-container-exit --exit-code-from tests
+      - name: Build and start the application
+        run: |
+          docker compose up -d --wait --build app
+          curl -fsS http://localhost:8088/healthz
+          curl -fsS http://localhost:8088/ | grep -q 'id="root"'
+          curl -fsS 'http://localhost:8088/api/products?limit=1' | jq -e '.has_more and (.items[0].images | length == 1)'
+      - name: Service logs
+        if: failure()
+        run: docker compose logs --tail 100
+      - name: Stop temporary stacks
+        if: always()
+        run: |
+          docker compose -f compose.test.yaml down -v
+          docker compose down -v
