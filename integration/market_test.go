@@ -57,6 +57,7 @@ func TestMarketplace(t *testing.T) {
 	server := httptest.NewServer(app.Handler(http.NotFoundHandler()))
 	defer server.Close()
 
+	var cookie, sendCookie *http.Cookie
 	call := func(method, path, token string, body any, expected int) []byte {
 		t.Helper()
 		var buf bytes.Buffer
@@ -79,9 +80,15 @@ func TestMarketplace(t *testing.T) {
 		if token != "" {
 			req.Header.Set("Authorization", "Bearer "+token)
 		}
+		if sendCookie != nil {
+			req.AddCookie(sendCookie)
+		}
 		resp, err := server.Client().Do(req)
 		require.NoError(t, err)
 		defer resp.Body.Close()
+		if cookies := resp.Cookies(); len(cookies) > 0 {
+			cookie = cookies[0]
+		}
 		data, err := io.ReadAll(resp.Body)
 		require.NoError(t, err)
 		require.Equal(t, expected, resp.StatusCode, "%s %s: %s", method, path, data)
@@ -183,6 +190,67 @@ func TestMarketplace(t *testing.T) {
 	checkRemoved(b.ID, func() { call("DELETE", path, owner, nil, 204) })
 	call("GET", b.URL, "", nil, 404)
 	call("GET", path, "", nil, 404)
+	v1 := "/api/v1"
+	uid := parse(call("GET", v1+"/me", owner, nil, 200)).ID
+	profile := fmt.Sprintf(`{"username":"LABS %s","city":"Владивосток","bio":"Продаю одежду","telegram":"@labs_user"}`, suffix)
+	call("PUT", v1+"/me", owner, profile, 200)
+	call("PUT", v1+"/me", other, strings.ToLower(profile), 409)
+	call("PUT", v1+"/me", other, `{"username":"a"}`, 400)
+	seller := fmt.Sprintf("%s/sellers/%d", v1, uid)
+	public := string(call("GET", seller, "", nil, 200))
+	require.NotContains(t, public, "email")
+	require.NotContains(t, public, "password")
+	require.Contains(t, public, "Владивосток")
+	require.Contains(t, public, `"telegram":"labs_user"`)
+	av := v1 + "/me/avatar"
+	avatar := parse(call("POST", av, owner, photo.Bytes(), 201))
+	require.Equal(t, photo.Bytes(), call("GET", avatar.URL, "", nil, 200))
+	replacement := parse(call("POST", av, owner, photo.Bytes(), 201))
+	call("GET", avatar.URL, "", nil, 404)
+	require.Contains(t, string(call("GET", seller, "", nil, 200)), replacement.URL)
+	call("DELETE", av, owner, nil, 204)
+	call("GET", replacement.URL, "", nil, 404)
+	item := v1 + "/item"
+	jeans := data("Джинсы мужские", 120, 1)
+	product := parse(call("POST", item, owner, jeans, 201))
+	single := fmt.Sprintf("%s/%d", item, product.ID)
+	require.Contains(t, string(call("GET", single, "", nil, 200)), "LABS "+suffix)
+	call("PUT", single, owner, jeans, 200)
+	call("PUT", single, other, jeans, 403)
+	for _, term := range []string{"муж джин", "мужских джинсов", "ДЖИНСЫ Мужские"} {
+		results := parse(call("GET", seller+"/products?q="+url.QueryEscape(term), "", nil, 200))
+		require.Len(t, results.Items, 1)
+		require.Equal(t, product.ID, results.Items[0].ID)
+	}
+	call("DELETE", single, owner, nil, 204)
+	for _, bad := range []string{`{}`, `{"title":"x","price":3,"description":"y","seller":1}`, `{}{}`} {
+		call("POST", item, owner, bad, 400)
+	}
+	require.NotNil(t, cookie)
+	require.True(t, cookie.HttpOnly)
+	require.Equal(t, http.SameSiteStrictMode, cookie.SameSite)
+	sendCookie = cookie
+	refresh := v1 + "/auth/refresh"
+	rotated := parse(call("POST", refresh, "", nil, 200)).Token
+	require.NotEqual(t, sendCookie.Value, cookie.Value)
+	call("POST", refresh, "", nil, 401)
+	sendCookie = cookie
+	call("GET", v1+"/me", rotated, nil, 200)
+	call("POST", v1+"/auth/logout", rotated, nil, 204)
+	call("GET", v1+"/me", rotated, nil, 401)
+	call("GET", v1+"/me", owner, nil, 401)
+	call("POST", refresh, "", nil, 401)
+	call("GET", v1+"/me", other, nil, 200)
+	// Expired rows must be rejected even before the periodic purge.
+	sendCookie = nil
+	last := parse(call("POST", v1+"/auth/login", "", account, 200)).Token
+	sendCookie = cookie
+	_, err = pool.Exec(ctx, "UPDATE sessions SET expires_at=now()-interval '1 minute' WHERE user_id=$1", uid)
+	require.NoError(t, err)
+	call("GET", v1+"/me", last, nil, 401)
+	call("POST", refresh, "", nil, 401)
+	require.NoError(t, q.PurgeSessions(ctx))
+	call("GET", v1+"/me", other, nil, 200)
 	pending, err := q.PendingObjects(ctx)
 	require.NoError(t, err)
 	require.Empty(t, pending)
