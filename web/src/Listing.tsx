@@ -18,11 +18,18 @@ type Props = { user?: User; categories: Category[]; edit?: boolean };
 
 export function Listing(props: Props) {
   const { id } = useParams();
+  const { state } = useLocation();
+  const back = state?.back || "/";
+  const label = back.startsWith("/mine")
+    ? "Мои объявления"
+    : back.startsWith("/favorites")
+      ? "Избранное"
+      : "Каталог";
   return (
     <>
-      <Link className="back" to="/">
+      <Link className="back" to={back}>
         <ChevronLeft size={18} />
-        Каталог
+        {label}
       </Link>
       {id ? (
         <Existing key={id + (props.edit ? "/edit" : "")} {...props} id={id} />
@@ -34,7 +41,10 @@ export function Listing(props: Props) {
 }
 
 function Existing({ id, user, categories, edit }: Props & { id: string }) {
-  const { data, error, retry } = useLoad<Product>("/products/" + id);
+  const { state } = useLocation();
+  const preview =
+    !edit && state?.preview?.id === Number(id) ? state.preview : undefined;
+  const { data, error, retry } = useLoad<Product>("/products/" + id, preview);
   if (error) return <Problem error={error} retry={retry} />;
   if (!data)
     return (
@@ -53,6 +63,7 @@ function Existing({ id, user, categories, edit }: Props & { id: string }) {
 
 function Detail({ item, user }: { item: Product; user?: User }) {
   const [current, select] = useState(0);
+  const selected = item.images[current] || item.images[0];
   const [error, setError] = useState("");
   const navigate = useNavigate();
   async function remove() {
@@ -67,10 +78,11 @@ function Detail({ item, user }: { item: Product; user?: User }) {
   return (
     <section className="detail">
       <div>
-        {item.images.length ? (
+        {selected ? (
           <img
             className="hero"
-            src={item.images[current].url}
+            key={selected.id}
+            src={selected.url}
             alt={item.title}
           />
         ) : (
@@ -85,7 +97,7 @@ function Detail({ item, user }: { item: Product; user?: User }) {
               <button
                 type="button"
                 key={img.id}
-                aria-pressed={i === current}
+                aria-pressed={img.id === selected.id}
                 onClick={() => select(i)}
               >
                 <img alt={"Фото " + (i + 1)} src={img.url} />
@@ -97,7 +109,7 @@ function Detail({ item, user }: { item: Product; user?: User }) {
       <div className="stack">
         <div className="caption">
           <h1>{item.title}</h1>
-          <Favorite item={item} user={user} />
+          <Favorite key={String(item.favorite)} item={item} user={user} />
         </div>
         <strong className="price">{money.format(item.price)}</strong>
         <p className="description">{item.description}</p>

@@ -923,3 +923,98 @@ input[aria-invalid="true"] {
     overflow: auto;
   }
 }
+
+/* Route changes and controls remain instant when motion is reduced. */
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes favorite {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene {
+    animation: arrive 240ms var(--ease-out);
+  }
+  .results,
+  .notice,
+  .hero {
+    animation: appear var(--dur-short) ease-out;
+  }
+  .results[aria-busy="true"] {
+    opacity: 0.64;
+    transition: opacity 160ms ease 120ms;
+  }
+  .sorting[open] div,
+  .feedback.invalid {
+    animation: arrive 180ms var(--ease-out);
+  }
+  .save [aria-pressed="true"] svg {
+    animation: favorite 260ms ease-out;
+  }
+  .tile-photo img {
+    transition: transform 300ms var(--ease-out);
+  }
+  button,
+  .primary,
+  .secondary,
+  .account,
+  .tile h2 {
+    transition:
+      background-color 160ms ease,
+      color 160ms ease,
+      transform var(--dur-micro) ease;
+  }
+  .price-panel {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition:
+      opacity 160ms ease,
+      transform 200ms var(--ease-out),
+      display 200ms;
+    transition-behavior: allow-discrete;
+  }
+  .price-panel[hidden] {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+    pointer-events: none;
+  }
+  @media (hover: hover) {
+    .tile:hover .tile-photo img {
+      transform: scale(1.035);
+    }
+    .save button:hover {
+      transform: scale(1.06);
+    }
+  }
+}
+@starting-style {
+  @media (prefers-reduced-motion: no-preference) {
+    .price-panel:not([hidden]) {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.98);
+    }
+  }
+}

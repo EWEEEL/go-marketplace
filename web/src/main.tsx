@@ -1,6 +1,8 @@
 import {
   useEffect,
+  useLayoutEffect,
   useState,
+  useRef,
   type FormEvent,
 } from "react";
 import { createRoot } from "react-dom/client";
@@ -118,6 +120,8 @@ function Header({ user, logout }: { user?: User; logout: () => void }) {
 function App() {
   const navigate = useNavigate();
   const loc = useLocation();
+  const main = useRef<HTMLElement>(null);
+  const page = new URLSearchParams(loc.search).get("page");
   const [user, setUser] = useState<User>();
   const [checking, check] = useState(!!sessionStorage.getItem("access"));
   const categories = useLoad<Category[]>("/categories");
@@ -139,9 +143,10 @@ function App() {
         .finally(() => check(false));
     return () => window.removeEventListener("sessionexpired", expired);
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     window.scrollTo(0, 0);
-  }, [loc.pathname, loc.search]);
+    main.current?.focus({ preventScroll: true });
+  }, [loc.pathname, page]);
   if (checking)
     return (
       <p className="container" role="status">
@@ -154,7 +159,12 @@ function App() {
   return (
     <>
       <Header user={user} logout={logout} />
-      <main className="container" key={user?.id || 0}>
+      <main
+        className="container scene"
+        ref={main}
+        tabIndex={-1}
+        key={(user?.id || 0) + loc.pathname}
+      >
         {categories.error ? (
           <Problem error={categories.error} retry={categories.retry} />
         ) : !categories.data ? (
