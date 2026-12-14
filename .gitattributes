@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+internal/db/*.go linguist-generated=true
+**/mock*_test.go linguist-generated=true

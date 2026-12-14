@@ -1,0 +1,13 @@
+/.tools/
+/.hallmark/
+.env
+.env.*
+!.env.example
+/web/dist/
+node_modules/
+*.exe
+*.log
+*.out
+.DS_Store
+.idea/
+.vscode/
