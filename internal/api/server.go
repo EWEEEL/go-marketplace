@@ -64,6 +64,11 @@ func (s *Server) Handler(static http.Handler) http.Handler {
 	route("POST /api/auth/register", false, s.register)
 	route("POST /api/auth/login", false, s.login)
 	route("GET /api/me", true, s.me)
+	route("GET /api/categories", false, s.categories)
+	route("GET /api/products/{id}", false, s.product)
+	route("POST /api/products", true, s.create)
+	route("PUT /api/products/{id}", true, s.update)
+	route("DELETE /api/products/{id}", true, s.deleteProduct)
 	return observe(m)
 }
 
