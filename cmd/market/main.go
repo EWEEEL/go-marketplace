@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"crypto/rand"
+
 	"errors"
 	"fmt"
 	"log/slog"
@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/EWEEEL/go-marketplace/internal/api"
+	"github.com/EWEEEL/go-marketplace/internal/config"
 	"github.com/EWEEEL/go-marketplace/internal/demo"
 	"github.com/EWEEEL/go-marketplace/internal/storage"
 	schema "github.com/EWEEEL/go-marketplace/sql"
@@ -28,28 +29,16 @@ func main() {
 	}
 }
 
-func env(name, fallback string) string {
-	if v := os.Getenv(name); v != "" {
-		return v
-	}
-	return fallback
-}
-
 func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	key := []byte(os.Getenv("JWT_SECRET"))
-	if len(key) == 0 {
-		key = make([]byte, 32)
-		rand.Read(key)
-		slog.Warn("temporary JWT key, sessions expire on restart")
-	}
-	if len(key) < 32 {
-		return errors.New("JWT_SECRET needs at least 32 bytes")
+	cfg, err := config.Load()
+	if err != nil {
+		return err
 	}
 	setup, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	pool, err := pgxpool.New(setup, os.Getenv("DATABASE_URL"))
+	pool, err := pgxpool.New(setup, cfg.DatabaseURL)
 	if err != nil {
 		return err
 	}
@@ -57,19 +46,17 @@ func run() error {
 	if err = schema.Migrate(setup, pool); err != nil {
 		return fmt.Errorf("migrate: %w", err)
 	}
-	bucket, err := storage.Open(setup, os.Getenv("MINIO_ENDPOINT"),
-		os.Getenv("MINIO_ACCESS_KEY"), os.Getenv("MINIO_SECRET_KEY"),
-		env("MINIO_BUCKET", "products"), os.Getenv("MINIO_TLS") == "true")
+	bucket, err := storage.Open(setup, cfg.Endpoint, cfg.AccessKey, cfg.SecretKey, cfg.Bucket, cfg.TLS)
 	if err != nil {
 		return fmt.Errorf("bucket: %w", err)
 	}
-	if os.Getenv("SEED_DEMO") == "true" {
+	if cfg.Demo {
 		if err = demo.Seed(setup, pool, bucket); err != nil {
 			return fmt.Errorf("demo: %w", err)
 		}
 	}
 	cancel()
-	market := api.New(pool, bucket, key)
+	market := api.New(pool, bucket, cfg.JWTKey)
 	go market.RunCleanup(ctx)
 	httpServer := func(addr string, h http.Handler) *http.Server {
 		return &http.Server{
@@ -81,8 +68,8 @@ func run() error {
 			MaxHeaderBytes:    32 << 10,
 		}
 	}
-	app := httpServer(env("HTTP_ADDR", ":8080"), market.Handler(http.FileServer(http.Dir(env("STATIC_DIR", "web/dist")))))
-	metrics := httpServer(env("METRICS_ADDR", ":9091"), promhttp.Handler())
+	app := httpServer(cfg.HTTP, market.Handler(http.FileServer(http.Dir(cfg.Static))))
+	metrics := httpServer(cfg.Metrics, promhttp.Handler())
 	errs := make(chan error, 2)
 	for _, server := range []*http.Server{app, metrics} {
 		go func() { errs <- server.ListenAndServe() }()
