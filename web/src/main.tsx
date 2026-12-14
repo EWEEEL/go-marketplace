@@ -16,7 +16,8 @@ import {
   Navigate,
 } from "react-router-dom";
 import {
-  LibraryBig,
+  Sun,
+  Moon,
   Heart,
   UserRound,
   Plus,
@@ -28,6 +29,30 @@ import { Catalog, Problem } from "./Catalog";
 import { Auth } from "./Auth";
 import { Listing } from "./Listing";
 import "@fontsource-variable/manrope";
+
+function ThemeButton() {
+  const [dark, setDark] = useState(
+    document.documentElement.dataset.theme === "dark",
+  );
+  const label = dark ? "Светлая тема" : "Тёмная тема";
+  function toggle() {
+    const theme = dark ? "light" : "dark";
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("labs-theme", theme);
+    setDark(!dark);
+  }
+  return (
+    <button
+      className="icon theme-button"
+      type="button"
+      onClick={toggle}
+      title={label}
+      aria-label={label}
+    >
+      {dark ? <Sun size={21} /> : <Moon size={21} />}
+    </button>
+  );
+}
 
 function Header({ user, logout }: { user?: User; logout: () => void }) {
   const { pathname, search } = useLocation();
@@ -49,8 +74,10 @@ function Header({ user, logout }: { user?: User; logout: () => void }) {
     <header>
       <div className="container bar">
         <Link className="brand" to="/">
-          <LibraryBig aria-hidden size={34} strokeWidth={2.6} />
-          Полка
+          <img src="/mark.svg" alt="" width="44" height="44" />
+          <span>
+            LABS<small>Маркетплейс</small>
+          </span>
         </Link>
         <search>
           <form method="get" action="#/" className="search" onSubmit={submit}>
@@ -74,6 +101,7 @@ function Header({ user, logout }: { user?: User; logout: () => void }) {
           </form>
         </search>
         <nav aria-label="Личный кабинет">
+          <ThemeButton />
           <Link
             className="icon"
             aria-label="Избранное"

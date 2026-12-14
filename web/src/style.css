@@ -1,7 +1,3 @@
-/* Hallmark · shape: app screen · genre: editorial · theme: Grid (deal 3/3, seed prompt-2e45·c96fd267·2026-12-14·r0)
- * nav: search and account · signature: three-column photo catalogue with right-aligned ruble prices · states: loading, empty, error, full
- * axes: light/grotesk-sans/cool · posture: full-palette · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: R, narrow screens stack prices below titles and move search onto its own line */
 @import url("./tokens.css");
 @import url("./base.css");
 
@@ -10,19 +6,44 @@
   --font-display: var(--font-body);
   --container: 1300px;
   --gutter: 48px;
-  --color-paper: #fefeff;
-  --color-paper-2: #f3f5f8;
-  --color-paper-3: #e7ebf3;
-  --color-rule: #e2e6ed;
-  --color-ink: #131a2b;
-  --color-muted: #596377;
-  --color-accent: #254cdb;
-  --color-focus: #264acf;
-  --light-accent: #e9efff;
-  --deep: #1539ba;
-  --line: #7e899e;
-  --radius: 12px;
-  --lift: 0 10px 24px #151b351c;
+  --lime: #c8f560;
+  --lime-ink: #171d0f;
+  --lime-hover: #b7e451;
+  --color-paper: #fafbf8;
+  --surface: #fff;
+  --color-paper-2: #eef0ea;
+  --color-paper-3: #e3e7dd;
+  --color-rule: #dee2d9;
+  --color-ink: #181b17;
+  --color-muted: #596156;
+  --color-accent: #406414;
+  --color-mark: var(--lime);
+  --color-mark-ink: var(--lime-ink);
+  --color-focus: #527b22;
+  --light-accent: #e4f6c1;
+  --line: #848b7d;
+  --radius: 14px;
+  --lift: 0 12px 36px #26301520;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #111310;
+  --surface: #1b1e19;
+  --color-paper-2: #232621;
+  --color-paper-3: #30342c;
+  --color-ink: #f6f7f2;
+  --color-rule: #30342d;
+  --color-muted: #a8afa3;
+  --color-accent: var(--lime);
+  --color-focus: var(--lime);
+  --color-error: #ff9393;
+  --light-accent: #32431b;
+  --line: #737b6d;
+  --lift: 0 12px 40px #0006;
+}
+/* Focus moves to the page after navigation. Interactive controls keep their outlines. */
+main.scene:focus {
+  outline: none;
 }
 body {
   font-weight: 500;
@@ -97,13 +118,14 @@ button:not(:disabled):hover,
   min-height: 44px;
 }
 .primary {
-  color: var(--color-paper);
-  background: var(--color-accent);
+  color: var(--lime-ink);
+  background: var(--lime);
+  font-weight: 800;
 }
 .primary:hover,
 button.primary:not(:disabled):hover {
-  background: var(--deep);
-  color: var(--color-paper);
+  background: var(--lime-hover);
+  color: var(--lime-ink);
 }
 .secondary,
 .icon:hover,
@@ -132,20 +154,27 @@ header {
   min-height: 88px;
   display: grid;
   align-items: center;
-  gap: 36px;
+  gap: 32px;
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
-.brand {
-  font-size: 1.875rem;
-  font-weight: 840;
-  letter-spacing: -0.055em;
-  line-height: 1.1;
+.brand,
+.brand:hover {
+  font-size: 1.8rem;
+  color: var(--color-ink);
+  font-weight: 850;
+  letter-spacing: -0.07em;
+  line-height: 1;
+  gap: 10px;
 }
-.brand svg {
-  color: var(--color-accent);
+.brand small {
+  margin-top: 3px;
+  font-size: 0.73rem;
+  color: inherit;
+  letter-spacing: -0.02em;
+  font-weight: 700;
 }
 .bar nav {
-  gap: var(--space-md);
+  gap: var(--space-xs);
 }
 .account {
   margin-right: var(--space-xs);
@@ -185,6 +214,7 @@ select:user-invalid {
 .search input {
   background: var(--color-paper-2);
   padding: var(--space-xs) 52px var(--space-xs) 20px;
+  border-color: transparent;
   font-size: 1rem;
   height: 46px;
 }
@@ -193,6 +223,15 @@ select:user-invalid {
   position: absolute;
   right: 2px;
   min-width: 44px;
+}
+.search button {
+  min-height: 38px;
+  right: 4px;
+  background: var(--color-paper-3);
+  border-radius: 11px;
+}
+.search button:hover {
+  color: var(--color-ink);
 }
 .password input {
   padding-right: 56px;
@@ -206,14 +245,21 @@ select:user-invalid {
 }
 .categories button {
   white-space: nowrap;
-  background: var(--color-paper-2);
   padding: 0 var(--space-md);
   flex: 1 0 auto;
   font-size: 0.9rem;
+  border-radius: 24px;
+  border: 1px solid var(--color-rule);
+  background: var(--surface);
 }
-.categories button[aria-pressed="true"] {
-  color: var(--color-paper);
-  background: var(--color-ink);
+.categories button:hover {
+  background: var(--color-paper-2);
+}
+.categories button[aria-pressed="true"],
+.categories button[aria-pressed="true"]:not(:disabled):hover {
+  color: var(--lime-ink);
+  background: var(--lime);
+  border-color: transparent;
 }
 .toolbar,
 .caption,
@@ -225,11 +271,11 @@ select:user-invalid {
   gap: var(--space-md);
 }
 .toolbar {
-  margin: 36px 0 var(--space-lg);
+  margin: 32px 0 var(--space-lg);
   flex-wrap: wrap;
 }
 h1 {
-  font-size: 2rem;
+  font-size: 2.15rem;
   font-weight: 800;
   max-width: none;
   line-height: 1.18;
@@ -266,7 +312,7 @@ h1 {
   z-index: var(--z-dropdown);
   right: 0;
   top: calc(100% + 6px);
-  background: var(--color-paper);
+  background: var(--surface);
   padding: var(--space-2xs);
   min-width: 208px;
   box-shadow: var(--lift);
@@ -370,7 +416,7 @@ article .save {
   top: 12px;
 }
 .save button {
-  background: var(--color-paper);
+  background: var(--surface);
   width: 40px;
   height: 40px;
   min-height: 40px;
@@ -550,7 +596,7 @@ dd {
   .bar nav {
     gap: var(--space-xs);
   }
-  .account span {
+  .account span:not(.avatar) {
     display: none;
   }
   .account {
@@ -576,7 +622,8 @@ dd {
     flex-direction: column;
     align-items: start;
   }
-  .brand {
+  .brand,
+  .brand:hover {
     font-size: 1.6rem;
   }
 }
@@ -679,12 +726,14 @@ dd {
   }
 }
 @media (max-width: 26rem) {
-  .brand {
+  .brand,
+  .brand:hover {
     font-size: 1.35rem;
     gap: var(--space-2xs);
   }
-  .brand svg {
-    width: 26px;
+  .brand img {
+    width: 35px;
+    height: 35px;
   }
   .bar {
     gap: var(--space-2xs);

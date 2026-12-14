@@ -150,7 +150,7 @@ export function Auth({
   }
   return (
     <section className="narrow auth">
-      <h1 id="auth">{register ? "Регистрация" : "Вход в Полку"}</h1>
+      <h1 id="auth">{register ? "Регистрация" : "Вход в LABS"}</h1>
       <form
         className="stack"
         action={"/api/v1" + path}
