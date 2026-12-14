@@ -623,6 +623,10 @@ components:
       properties:
         error:
           type: string
+        field:
+          type: string
+          enum: [email, password]
+          description: Поле формы регистрации, в котором нужно исправить ошибку
     Health:
       type: object
       required:

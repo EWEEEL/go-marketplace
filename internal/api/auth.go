@@ -28,6 +28,10 @@ type credentials struct {
 	Password string `json:"password"`
 }
 
+func registrationError(w http.ResponseWriter, status int, field, message string) error {
+	return send(w, status, map[string]string{"field": field, "error": message})
+}
+
 func (s *Server) register(w http.ResponseWriter, r *http.Request, _ int64) error {
 	var c credentials
 	if err := decode(w, r, &c); err != nil {
@@ -37,10 +41,15 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request, _ int64) error
 	addr, err := mail.ParseAddress(c.Email)
 	_, domain, _ := strings.Cut(c.Email, "@")
 	if err != nil || addr.Address != c.Email || len(c.Email) > 254 || !strings.Contains(domain, ".") {
-		return bad("Введите корректный email")
+		return registrationError(w, 400, "email", "Проверьте адрес почты. Пример — name@mail.ru.")
 	}
-	if utf8.RuneCountInString(c.Password) < 8 || len(c.Password) > 72 || strings.TrimSpace(c.Password) == "" {
-		return bad("Пароль должен содержать от 8 символов до 72 байт")
+	switch {
+	case strings.TrimSpace(c.Password) == "":
+		return registrationError(w, 400, "password", "Введите пароль. Одних пробелов недостаточно.")
+	case utf8.RuneCountInString(c.Password) < 8:
+		return registrationError(w, 400, "password", "Используйте минимум 8 символов.")
+	case len(c.Password) > 72: // bcrypt's input limit is measured in UTF-8 bytes.
+		return registrationError(w, 400, "password", "Пароль слишком длинный. Попробуйте сократить его.")
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(c.Password), bcrypt.DefaultCost)
 	if err != nil {
@@ -49,7 +58,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request, _ int64) error
 	user, err := s.users.CreateUser(r.Context(), db.CreateUserParams{Email: c.Email, PasswordHash: string(hash)})
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "23505" {
-		return problem{409, "Этот email уже зарегистрирован"}
+		return registrationError(w, 409, "email", "Эта почта уже зарегистрирована. Войдите или укажите другую почту.")
 	}
 	if err != nil {
 		return err

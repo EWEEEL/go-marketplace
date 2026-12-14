@@ -116,3 +116,23 @@ func TestAuthorization(t *testing.T) {
 		require.Equal(t, 400, request(s, "/api/auth/register", form, "").Code)
 	}
 }
+
+func TestRegistrationFieldErrors(t *testing.T) {
+	s := &Server{users: NewMockUsers(t)}
+	for _, tc := range []struct{ email, password, field, hint string }{
+		{"asdasd", "valid-pass", "email", "name@mail.ru"},
+		{"a@test.ru", "привет", "password", "8 символов"},
+		{"a@test.ru", "        ", "password", "пробелов"},
+		{"a@test.ru", strings.Repeat("я", 37), "password", "слишком длинный"},
+	} {
+		body, err := json.Marshal(credentials{Email: tc.email, Password: tc.password})
+		require.NoError(t, err)
+		w := request(s, "/api/auth/register", string(body), "")
+		require.Equal(t, 400, w.Code)
+		var data map[string]string
+		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &data))
+		require.Equal(t, tc.field, data["field"])
+		require.Contains(t, data["error"], tc.hint)
+		require.NotContains(t, data["error"], "байт")
+	}
+}
