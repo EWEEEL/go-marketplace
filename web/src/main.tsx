@@ -23,7 +23,7 @@ import {
   LogOut,
   Search,
 } from "lucide-react";
-import { api, useLoad, type User, type Category } from "./api";
+import { restore, signedIn, signOut, message, useLoad, type User, type Category } from "./api";
 import { Catalog, Problem } from "./Catalog";
 import { Auth } from "./Auth";
 import { Listing } from "./Listing";
@@ -123,30 +123,35 @@ function App() {
   const main = useRef<HTMLElement>(null);
   const page = new URLSearchParams(loc.search).get("page");
   const [user, setUser] = useState<User>();
-  const [checking, check] = useState(!!sessionStorage.getItem("access"));
+  const [checking, check] = useState(signedIn);
+  const [error, setError] = useState("");
   const categories = useLoad<Category[]>("/categories");
-  function logout() {
-    sessionStorage.removeItem("access");
-    setUser(undefined);
-    navigate("/");
-  }
   useEffect(() => {
     function expired() {
       setUser(undefined);
       navigate("/login", { replace: true });
     }
     window.addEventListener("sessionexpired", expired);
-    if (sessionStorage.getItem("access"))
-      api<User>("/me")
-        .then(setUser)
-        .catch(() => sessionStorage.removeItem("access"))
-        .finally(() => check(false));
+    restore()
+      .then(setUser)
+      .catch((e) => setError(message(e)))
+      .finally(() => check(false));
     return () => window.removeEventListener("sessionexpired", expired);
   }, []);
+  async function logout() {
+    try {
+      await signOut();
+      setUser(undefined);
+      navigate("/");
+    } catch (e) {
+      setError(message(e));
+    }
+  }
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
   }, [loc.pathname, page]);
+  if (error) return <Problem error={error} retry={() => location.reload()} />;
   if (checking)
     return (
       <p className="container" role="status">

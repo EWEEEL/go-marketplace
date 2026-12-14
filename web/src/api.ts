@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
 
-export type User = { id: number; email: string };
+export type Seller = {
+  id: number;
+  username: string;
+  city: string;
+  telegram: string;
+  bio: string;
+  created_at: string;
+  product_count: number;
+  avatar_url: string;
+};
+export type User = Seller & { email: string };
 export type Category = { id: number; name: string };
 export type Photo = { id: number; url: string };
 export type Product = {
@@ -10,17 +20,19 @@ export type Product = {
   price: number;
   category: Category;
   seller: number;
+  seller_name: string;
+  seller_avatar: string;
   images: Photo[];
   favorite: boolean;
   created_at: string;
 };
 export type Page = { items: Product[]; has_more: boolean; page: number };
-export type Session = { access_token: string; user: User };
+export type Session = { access_token: string; expires_at: number; user: User };
 export class ApiError extends Error {
-  field?: "email" | "password";
+  field?: string;
   constructor(text: string, field?: string) {
     super(text);
-    if (field === "email" || field === "password") this.field = field;
+    this.field = field;
   }
 }
 export const money = new Intl.NumberFormat("ru-RU", {
@@ -35,18 +47,73 @@ export const date = new Intl.DateTimeFormat("ru-RU", {
   year: "numeric",
 });
 
+// Only the HttpOnly cookie persists. Serialize rotation across tabs.
+let current: Session | undefined;
+let refreshing: Promise<Session | undefined> | undefined;
+const accountKey = "labs-account";
+export const signedIn = () => !!localStorage.getItem(accountKey);
+export function remember(s?: Session) {
+  current = s;
+  if (s) localStorage.setItem(accountKey, String(s.user.id));
+  else localStorage.removeItem(accountKey);
+}
+window.addEventListener("storage", (e) => {
+  if (e.key === accountKey && e.newValue !== e.oldValue) location.reload();
+});
+function renew() {
+  async function rotate() {
+    if (!signedIn()) return;
+    const response = await fetch("/api/v1/auth/refresh", { method: "POST" });
+    if (response.status === 401) {
+      remember();
+      window.dispatchEvent(new Event("sessionexpired"));
+      return;
+    }
+    if (!response.ok)
+      throw new Error("Не удалось обновить сеанс. Попробуйте ещё раз.");
+    const session: Session = await response.json();
+    if (String(session.user.id) !== localStorage.getItem(accountKey)) return;
+    remember(session);
+    return session;
+  }
+  if (!refreshing)
+    refreshing = (
+      navigator.locks
+        ? navigator.locks.request("labs-session", rotate)
+        : rotate()
+    ).finally(() => {
+      refreshing = undefined;
+    });
+  return refreshing;
+}
+export async function restore() {
+  if (signedIn()) return (await renew())?.user;
+}
+export async function signOut() {
+  if (refreshing) await refreshing;
+  await api("/auth/logout", "POST");
+  remember();
+}
 export async function api<T>(
   path: string,
   method = "GET",
   body?: unknown,
   signal?: AbortSignal,
+  retry = true,
 ): Promise<T> {
   const headers = new Headers();
-  const token = sessionStorage.getItem("access");
+  const auth = path.startsWith("/auth/");
+  if (
+    !auth &&
+    signedIn() &&
+    (!current || current.expires_at * 1000 <= Date.now() + 10000)
+  )
+    await renew();
+  const token = current?.access_token;
   if (token) headers.set("Authorization", "Bearer " + token);
   const files = body instanceof FormData;
   if (body && !files) headers.set("Content-Type", "application/json");
-  const response = await fetch("/api" + path, {
+  const response = await fetch("/api/v1" + path, {
     method,
     headers,
     body: files ? body : JSON.stringify(body),
@@ -57,13 +124,9 @@ export async function api<T>(
     .json()
     .catch(() => ({ error: "Не удалось получить ответ сервера" }));
   if (!response.ok) {
-    if (
-      response.status === 401 &&
-      token &&
-      token === sessionStorage.getItem("access")
-    ) {
-      sessionStorage.removeItem("access");
-      window.dispatchEvent(new Event("sessionexpired"));
+    if (response.status === 401 && retry && token && !auth) {
+      if (token === current?.access_token) await renew();
+      if (current) return api<T>(path, method, body, signal, false);
     }
     throw new ApiError(data.error || "Не удалось выполнить запрос", data.field);
   }

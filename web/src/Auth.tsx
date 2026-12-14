@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { CircleAlert, Eye, EyeOff } from "lucide-react";
-import { api, ApiError, message, type Session, type User } from "./api";
+import { api, remember, ApiError, message, type Session, type User } from "./api";
 
 type Field = "email" | "password";
 type Errors = Partial<Record<Field | "form", string>>;
@@ -112,7 +112,7 @@ export function Auth({
         email: email.value.trim(),
         password: password.value,
       });
-      sessionStorage.setItem("access", data.access_token);
+      remember(data);
       onLogin(data.user);
     } catch (e) {
       if (e instanceof ApiError && e.field) {
@@ -128,7 +128,7 @@ export function Auth({
       <h1 id="auth">{register ? "Регистрация" : "Вход в Полку"}</h1>
       <form
         className="stack"
-        action={"/api" + path}
+        action={"/api/v1" + path}
         method="post"
         aria-labelledby="auth"
         noValidate
