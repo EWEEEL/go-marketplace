@@ -28,7 +28,10 @@ jobs:
           docker compose up -d --wait --build app
           curl -fsS http://localhost:8088/healthz
           curl -fsS http://localhost:8088/ | grep -q 'id="root"'
-          curl -fsS 'http://localhost:8088/api/products?limit=1' | jq -e '.has_more and (.items[0].images | length == 1)'
+          curl -fsS http://localhost:8088/docs/openapi.yaml -o /tmp/openapi.yaml
+          cmp docs/openapi.yaml /tmp/openapi.yaml
+          curl -fsS 'http://localhost:8088/api/v1/sellers/1' | jq -e '.username == "Команда LABS" and (has("email") | not)'
+          curl -fsS 'http://localhost:8088/api/v1/products?limit=1' | jq -e '.has_more and (.items[0].images | length == 1)'
       - name: Service logs
         if: failure()
         run: docker compose logs --tail 100
