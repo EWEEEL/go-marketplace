@@ -41,6 +41,8 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-market-local}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-market-local-pass}
       MINIO_BUCKET: ${MINIO_BUCKET:-products}
+      PASSWORD_PEPPER: ${PASSWORD_PEPPER:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       JWT_SECRET: ${JWT_SECRET:-}
       SEED_DEMO: ${SEED_DEMO:-true}
     healthcheck:
