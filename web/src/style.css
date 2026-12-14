@@ -1067,3 +1067,245 @@ input[aria-invalid="true"] {
     }
   }
 }
+
+/* Seller identity */
+.avatar {
+  width: 44px;
+  aspect-ratio: 1;
+  height: 44px;
+  object-fit: cover;
+  flex: none;
+  font-size: 0.94rem;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--lime-ink);
+  background: var(--lime);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.account .avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 0.81rem;
+}
+.account:hover .avatar {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.seller-link,
+.edit-photo,
+.facts,
+.facts span,
+.contact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.seller-link {
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  background: var(--color-paper-2);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.seller-link small {
+  margin: 0;
+}
+.seller-link svg {
+  margin-left: auto;
+  transform: rotate(180deg);
+  flex: none;
+}
+.profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-lg);
+  padding: var(--space-lg) 0 32px;
+  border-bottom: 1px solid var(--color-rule);
+}
+.profile .avatar,
+.edit-photo .avatar {
+  width: 108px;
+  height: 108px;
+  font-size: 2rem;
+}
+.profile-info,
+.private-email {
+  overflow-wrap: anywhere;
+}
+.facts {
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  margin-top: 12px;
+}
+.facts svg {
+  flex: none;
+}
+.profile-info p {
+  max-width: 62ch;
+  margin-top: 16px;
+}
+.contact {
+  margin-top: 14px;
+  width: fit-content;
+}
+.profile-actions {
+  display: grid;
+  gap: 8px;
+}
+.seller-title {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+.edit-photo {
+  margin: 0 0 28px;
+  gap: 20px;
+}
+.edit-photo .actions {
+  gap: 12px;
+}
+.edit-photo .avatar {
+  width: 84px;
+  height: 84px;
+  font-size: 1.5rem;
+}
+.private-email {
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--color-paper-2);
+}
+.theme-button:hover,
+.account:hover {
+  background: var(--color-paper-2);
+}
+.account {
+  padding: 0 7px;
+  border-radius: var(--radius);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .theme-button svg {
+    animation: arrive 220ms var(--ease-out);
+  }
+  body,
+  .profile,
+  .categories button,
+  .search input,
+  .seller-link {
+    transition:
+      background-color 0.18s ease,
+      color 0.18s ease,
+      border-color 0.18s ease;
+  }
+}
+@media (max-width: 60rem) {
+  .profile {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 20px;
+  }
+  .profile-actions {
+    grid-column: 1/-1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .profile .avatar {
+    width: 80px;
+    height: 80px;
+    font-size: 1.5rem;
+  }
+}
+@media (max-width: 32rem) {
+  .bar nav {
+    gap: 0;
+  }
+  .brand,
+  .brand:hover {
+    font-size: 1.4rem;
+    gap: 6px;
+  }
+  .brand img {
+    width: 36px;
+    height: 36px;
+  }
+  .brand small {
+    font-size: 0.64rem;
+  }
+  .bar .primary {
+    width: 44px;
+  }
+  .bar .primary span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .bar .primary svg {
+    width: 22px;
+    height: 22px;
+  }
+  .bar .account {
+    margin-right: 6px;
+  }
+  .bar .account .avatar {
+    width: 32px;
+    height: 32px;
+  }
+  .edit-photo .avatar,
+  .profile .avatar {
+    width: 58px;
+    height: 58px;
+    font-size: 1.1rem;
+  }
+  .profile {
+    gap: 14px;
+    padding-top: 0;
+  }
+  .profile-actions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .profile-actions .primary {
+    grid-column: 1/-1;
+  }
+  .profile-info {
+    display: contents;
+  }
+  .profile-info h1 {
+    align-self: center;
+  }
+  .profile-info :is(.facts, p, .contact) {
+    grid-column: 1/-1;
+    margin-top: 0;
+  }
+  .edit-photo {
+    gap: 14px;
+    align-items: start;
+  }
+  .seller-title {
+    font-size: 1.4rem;
+  }
+  .auth {
+    margin: 40px auto;
+  }
+}
+@media (max-width: 22rem) {
+  .bar .icon,
+  .bar .account {
+    width: 36px;
+  }
+  .bar {
+    gap: 2px;
+  }
+  .brand img {
+    width: 32px;
+    height: 32px;
+  }
+  .brand small {
+    font-size: 0.6rem;
+  }
+}

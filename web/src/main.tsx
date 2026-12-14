@@ -15,17 +15,18 @@ import {
   useNavigate,
   Navigate,
 } from "react-router-dom";
+import { Sun, Moon, Heart, UserRound, Plus, Search } from "lucide-react";
 import {
-  Sun,
-  Moon,
-  Heart,
-  UserRound,
-  Plus,
-  LogOut,
-  Search,
-} from "lucide-react";
-import { restore, signedIn, signOut, message, useLoad, type User, type Category } from "./api";
+  restore,
+  signedIn,
+  message,
+  useLoad,
+  type User,
+  type Category,
+} from "./api";
 import { Catalog, Problem } from "./Catalog";
+import { Profile } from "./Profile";
+import { Avatar } from "./Avatar";
 import { Auth } from "./Auth";
 import { Listing } from "./Listing";
 import "@fontsource-variable/manrope";
@@ -54,7 +55,7 @@ function ThemeButton() {
   );
 }
 
-function Header({ user, logout }: { user?: User; logout: () => void }) {
+function Header({ user }: { user?: User }) {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const params = new URLSearchParams(search);
@@ -62,10 +63,14 @@ function Header({ user, logout }: { user?: User; logout: () => void }) {
     e.preventDefault();
     const term = String(new FormData(e.currentTarget).get("q")).trim();
     params.delete("page");
+    if (!term && params.get("sort") === "relevance") params.delete("sort");
     if (term) params.set("q", term);
     else params.delete("q");
     navigate(
-      (["/mine", "/favorites"].includes(pathname) ? pathname : "/") +
+      (["/mine", "/favorites"].includes(pathname) ||
+      pathname.startsWith("/sellers/")
+        ? pathname
+        : "/") +
         "?" +
         params,
     );
@@ -93,7 +98,11 @@ function Header({ user, logout }: { user?: User; logout: () => void }) {
               autoCapitalize="none"
               spellCheck={false}
               defaultValue={params.get("q") || ""}
-              placeholder="Поиск по объявлениям"
+              placeholder={
+                pathname.startsWith("/sellers/")
+                  ? "Поиск у продавца"
+                  : "Поиск по объявлениям"
+              }
             />
             <button aria-label="Найти" type="submit">
               <Search size={22} />
@@ -115,12 +124,18 @@ function Header({ user, logout }: { user?: User; logout: () => void }) {
           </Link>
           <Link
             className="account"
-            title={user?.email}
-            to={user ? "/mine" : "/login"}
-            aria-label={user ? "Мои объявления" : "Войти"}
+            title={user?.username}
+            to={user ? "/sellers/" + user.id : "/login"}
+            aria-label={user ? "Мой профиль" : "Войти"}
           >
-            <UserRound size={22} />
-            <span>{user ? "Мои объявления" : "Войти"}</span>
+            {user ? (
+              <Avatar name={user.username} url={user.avatar_url} />
+            ) : (
+              <>
+                <UserRound size={22} />
+                <span>Войти</span>
+              </>
+            )}
           </Link>
           <Link className="primary" to="/new">
             <Plus size={19} />{" "}
@@ -128,17 +143,6 @@ function Header({ user, logout }: { user?: User; logout: () => void }) {
               Разместить<span className="long"> объявление</span>
             </span>
           </Link>
-          {user && (
-            <button
-              type="button"
-              className="icon"
-              title="Выйти"
-              aria-label="Выйти"
-              onClick={logout}
-            >
-              <LogOut size={20} />
-            </button>
-          )}
         </nav>
       </div>
     </header>
@@ -166,15 +170,6 @@ function App() {
       .finally(() => check(false));
     return () => window.removeEventListener("sessionexpired", expired);
   }, []);
-  async function logout() {
-    try {
-      await signOut();
-      setUser(undefined);
-      navigate("/");
-    } catch (e) {
-      setError(message(e));
-    }
-  }
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
@@ -191,7 +186,7 @@ function App() {
   );
   return (
     <>
-      <Header user={user} logout={logout} />
+      <Header user={user} />
       <main
         className="container scene"
         ref={main}
@@ -221,6 +216,19 @@ function App() {
                 }
               />
             ))}
+            <Route
+              path="/sellers/:id"
+              element={
+                <Profile
+                  categories={categories.data}
+                  user={user}
+                  onLogout={() => {
+                    setUser(undefined);
+                    navigate("/", { replace: true });
+                  }}
+                />
+              }
+            />
             <Route
               path="/login"
               element={

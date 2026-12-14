@@ -106,7 +106,7 @@ const icons = [
   Car,
   Ellipsis,
 ];
-const sorts = [
+const defaultSorts = [
   ["newest", "Сначала новые"],
   ["oldest", "Сначала старые"],
   ["price_asc", "Сначала дешевле"],
@@ -116,7 +116,9 @@ const sorts = [
 export function Catalog({
   user,
   categories,
+  sellerId,
 }: {
+  sellerId?: number;
   user?: User;
   categories: Category[];
 }) {
@@ -124,19 +126,28 @@ export function Catalog({
   const { pathname, search } = useLocation();
   const favorites = pathname === "/favorites";
   const mine = pathname === "/mine";
-  const endpoint = favorites
-    ? "/me/favorites"
-    : mine
-      ? "/me/products"
-      : "/products";
-  const query = params.get("q");
-  const heading = mine
-    ? "Мои объявления"
+  const endpoint = sellerId
+    ? `/sellers/${sellerId}/products`
     : favorites
-      ? "Избранное"
-      : query
-        ? "Поиск «" + query + "»"
-        : "Все объявления";
+      ? "/me/favorites"
+      : mine
+        ? "/me/products"
+        : "/products";
+  const query = params.get("q");
+  const sorts = query
+    ? [["relevance", "По релевантности"], ...defaultSorts]
+    : defaultSorts;
+  const heading = sellerId
+    ? query
+      ? "Поиск «" + query + "»"
+      : "Объявления продавца"
+    : mine
+      ? "Мои объявления"
+      : favorites
+        ? "Избранное"
+        : query
+          ? "Поиск «" + query + "»"
+          : "Все объявления";
   const { data, error, retry, pending, loadedPath } = useLoad<Page>(
     endpoint + "?" + params,
   );
@@ -176,7 +187,11 @@ export function Catalog({
         })}
       </nav>
       <div className="toolbar">
-        <h1>{heading}</h1>
+        {sellerId ? (
+          <h2 className="seller-title">{heading}</h2>
+        ) : (
+          <h1>{heading}</h1>
+        )}
         <div className="controls">
           {showReset && (
             <button
@@ -208,10 +223,10 @@ export function Catalog({
                 <button
                   type="button"
                   key={k}
-                  aria-pressed={(params.get("sort") || "newest") === k}
+                  aria-pressed={(params.get("sort") || sorts[0][0]) === k}
                   onClick={(e) => {
                     e.currentTarget.closest("details")!.open = false;
-                    update({ sort: k === "newest" ? "" : k });
+                    update({ sort: k === sorts[0][0] ? "" : k });
                   }}
                 >
                   {v}
@@ -221,7 +236,11 @@ export function Catalog({
           </details>
         </div>
       </div>
-      {mine && <p className="owner">{user?.email}</p>}
+      {mine && (
+        <Link className="owner textlink" to={"/sellers/" + user?.id}>
+          Открыть профиль
+        </Link>
+      )}
       {error ? (
         <Problem error={error} retry={retry} />
       ) : !data ? (
@@ -251,7 +270,7 @@ export function Catalog({
                 >
                   Сбросить фильтры
                 </button>
-              ) : favorites ? (
+              ) : favorites || (sellerId && sellerId !== user?.id) ? (
                 <Link className="textlink" to="/">
                   Открыть каталог
                 </Link>

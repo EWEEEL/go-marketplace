@@ -12,6 +12,7 @@ import {
   type User,
   type Photo,
 } from "./api";
+import { Avatar } from "./Avatar";
 import { Favorite, Problem } from "./Catalog";
 
 type Props = { user?: User; categories: Category[]; edit?: boolean };
@@ -20,11 +21,13 @@ export function Listing(props: Props) {
   const { id } = useParams();
   const { state } = useLocation();
   const back = state?.back || "/";
-  const label = back.startsWith("/mine")
-    ? "Мои объявления"
-    : back.startsWith("/favorites")
-      ? "Избранное"
-      : "Каталог";
+  const label = back.startsWith("/sellers/")
+    ? "Профиль продавца"
+    : back.startsWith("/mine")
+      ? "Мои объявления"
+      : back.startsWith("/favorites")
+        ? "Избранное"
+        : "Каталог";
   return (
     <>
       <Link className="back" to={back}>
@@ -116,11 +119,17 @@ function Detail({ item, user }: { item: Product; user?: User }) {
         <dl>
           <dt>Категория</dt>
           <dd>{item.category.name}</dd>
-          <dt>Продавец</dt>
-          <dd>№ {item.seller}</dd>
           <dt>Дата публикации</dt>
           <dd>{date.format(new Date(item.created_at))}</dd>
         </dl>
+        <Link className="seller-link" to={"/sellers/" + item.seller}>
+          <Avatar name={item.seller_name} url={item.seller_avatar} />
+          <div>
+            <small>Продавец</small>
+            <strong>{item.seller_name}</strong>
+          </div>
+          <ChevronLeft size={20} aria-hidden />
+        </Link>
         {user?.id === item.seller && (
           <div className="actions">
             <Link className="primary" to={"/products/" + item.id + "/edit"}>
