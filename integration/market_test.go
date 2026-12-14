@@ -20,8 +20,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/EWEEEL/go-marketplace/internal/api"
+	"github.com/EWEEEL/go-marketplace/internal/config"
 	"github.com/EWEEEL/go-marketplace/internal/db"
+	"github.com/EWEEEL/go-marketplace/internal/handler"
 	"github.com/EWEEEL/go-marketplace/internal/storage"
 	schema "github.com/EWEEEL/go-marketplace/sql"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -52,7 +53,7 @@ func TestMarketplace(t *testing.T) {
 	q := db.New(pool)
 	bucket, err := storage.Open(ctx, os.Getenv("TEST_MINIO_ENDPOINT"), "tester", "test-only", "test-images", false)
 	require.NoError(t, err)
-	app := api.New(pool, bucket, []byte(rand.Text()+rand.Text()))
+	app := handler.New(pool, bucket, config.Config{JWTKey: []byte(rand.Text() + rand.Text())})
 	server := httptest.NewServer(app.Handler(http.NotFoundHandler()))
 	defer server.Close()
 

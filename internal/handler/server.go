@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/EWEEEL/go-marketplace/internal/config"
+	"github.com/EWEEEL/go-marketplace/internal/middleware"
 	"github.com/EWEEEL/go-marketplace/internal/repository"
 	"github.com/EWEEEL/go-marketplace/internal/service"
 	"github.com/EWEEEL/go-marketplace/internal/storage"
@@ -32,6 +33,51 @@ func New(pool *pgxpool.Pool, bucket *storage.Bucket, cfg config.Config) *Server 
 }
 
 func (s *Server) RunCleanup(ctx context.Context) { s.svc.RunCleanup(ctx) }
+
+func (s *Server) Handler(static http.Handler) http.Handler {
+	m := http.NewServeMux()
+	m.Handle("GET /", static)
+	m.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {
+		send(w, 404, map[string]string{"error": "Маршрут не найден"})
+	})
+	route := func(pattern string, protected bool, fn middleware.Endpoint) {
+		m.Handle(pattern, middleware.Auth(s.svc, protected, fn, fail))
+	}
+	route("GET /healthz", false, s.health)
+	for _, prefix := range []string{"/api/v1", "/api"} {
+		route("POST "+prefix+"/auth/register", false, s.auth)
+		route("POST "+prefix+"/auth/login", false, s.auth)
+		route("GET "+prefix+"/me", true, s.me)
+		route("GET "+prefix+"/categories", false, s.categories)
+		route("GET "+prefix+"/products", false, s.list)
+		route("GET "+prefix+"/products/{id}", false, s.product)
+		route("POST "+prefix+"/products", true, s.create)
+		route("PUT "+prefix+"/products/{id}", true, s.update)
+		route("DELETE "+prefix+"/products/{id}", true, s.deleteProduct)
+		route("GET "+prefix+"/me/products", true, s.list)
+		route("GET "+prefix+"/me/favorites", true, s.list)
+		route("PUT "+prefix+"/products/{id}/favorite", true, s.favorite)
+		route("DELETE "+prefix+"/products/{id}/favorite", true, s.favorite)
+		route("POST "+prefix+"/products/{id}/images", true, s.upload)
+		route("DELETE "+prefix+"/products/{id}/images/{image}", true, s.deleteImage)
+		route("GET "+prefix+"/images/{image}", false, s.image)
+
+		route("POST "+prefix+"/auth/refresh", false, s.refresh)
+		route("POST "+prefix+"/auth/logout", false, s.logout)
+		route("PUT "+prefix+"/me", true, s.me)
+		route("POST "+prefix+"/me/avatar", true, s.avatar)
+		route("DELETE "+prefix+"/me/avatar", true, s.deleteAvatar)
+		route("GET "+prefix+"/avatars/{image}", false, s.image)
+		route("GET "+prefix+"/sellers/{seller}", false, s.seller)
+		route("GET "+prefix+"/sellers/{seller}/products", false, s.list)
+	}
+	route("GET /api/v1/item", false, s.list)
+	route("POST /api/v1/item", true, s.create)
+	route("GET /api/v1/item/{id}", false, s.product)
+	route("PUT /api/v1/item/{id}", true, s.update)
+	route("DELETE /api/v1/item/{id}", true, s.deleteProduct)
+	return middleware.Observe(http.NewCrossOriginProtection().Handler(m), fail)
+}
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request, _ int64) error {
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)

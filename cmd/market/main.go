@@ -12,9 +12,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/EWEEEL/go-marketplace/internal/api"
 	"github.com/EWEEEL/go-marketplace/internal/config"
 	"github.com/EWEEEL/go-marketplace/internal/demo"
+	"github.com/EWEEEL/go-marketplace/internal/handler"
 	"github.com/EWEEEL/go-marketplace/internal/storage"
 	schema "github.com/EWEEEL/go-marketplace/sql"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -56,7 +56,7 @@ func run() error {
 		}
 	}
 	cancel()
-	market := api.New(pool, bucket, cfg.JWTKey)
+	market := handler.New(pool, bucket, cfg)
 	go market.RunCleanup(ctx)
 	httpServer := func(addr string, h http.Handler) *http.Server {
 		return &http.Server{
