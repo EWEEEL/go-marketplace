@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { PriceFilter } from "./PriceFilter";
+import { useState } from "react";
 import {
   Link,
   useLocation,
@@ -15,7 +16,6 @@ import {
   Car,
   Ellipsis,
   Heart,
-  SlidersHorizontal,
   ImageOff,
   ArrowDownUp,
   ChevronLeft,
@@ -121,7 +121,7 @@ export function Catalog({
   categories: Category[];
 }) {
   const [params, change] = useSearchParams();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const favorites = pathname === "/favorites";
   const mine = pathname === "/mine";
   const endpoint = favorites
@@ -137,9 +137,16 @@ export function Catalog({
       : query
         ? "Поиск «" + query + "»"
         : "Все объявления";
-  const [open, expand] = useState(false);
-  const { data, error, retry } = useLoad<Page>(endpoint + "?" + params);
-  const activePrice = params.has("min_price") || params.has("max_price");
+  const { data, error, retry, pending, loadedPath } = useLoad<Page>(
+    endpoint + "?" + params,
+  );
+  const applied = {
+    min_price: params.get("min_price") || "",
+    max_price: params.get("max_price") || "",
+  };
+  const showReset = [...params.keys()].some(
+    (key) => key !== "min_price" && key !== "max_price",
+  );
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(params);
     next.delete("page");
@@ -149,15 +156,7 @@ export function Catalog({
     }
     change(next);
   }
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    update({
-      min_price: String(form.get("min_price")),
-      max_price: String(form.get("max_price")),
-    });
-    expand(false);
-  }
+
   return (
     <>
       <nav className="categories" aria-label="Категории">
@@ -179,28 +178,16 @@ export function Catalog({
       <div className="toolbar">
         <h1>{heading}</h1>
         <div className="controls">
-          {params.size > 0 && (
+          {showReset && (
             <button
               type="button"
               className="textlink"
-              onClick={() => {
-                change({});
-                expand(false);
-              }}
+              onClick={() => change({})}
             >
               Сбросить
             </button>
           )}
-          <button
-            type="button"
-            className="secondary"
-            aria-expanded={open}
-            aria-controls="filters"
-            onClick={() => expand(!open)}
-          >
-            <SlidersHorizontal size={17} />{" "}
-            {activePrice ? "Цена задана" : "Цена"}
-          </button>
+          <PriceFilter applied={applied} apply={update} />
           <details
             className="sorting"
             onBlur={(e) => {
@@ -235,46 +222,6 @@ export function Catalog({
         </div>
       </div>
       {mine && <p className="owner">{user?.email}</p>}
-      <search hidden={!open} id="filters">
-        <form
-          key={params.toString()}
-          method="get"
-          action={"#" + pathname}
-          onSubmit={submit}
-          className="filters"
-          aria-label="Фильтры"
-        >
-          <div>
-            <label htmlFor="min">Цена от, ₽</label>
-            <input
-              id="min"
-              name="min_price"
-              defaultValue={params.get("min_price") || ""}
-              type="number"
-              step="0.01"
-              min="0"
-              max="999999999.99"
-              inputMode="decimal"
-            />
-          </div>
-          <div>
-            <label htmlFor="max">Цена до, ₽</label>
-            <input
-              id="max"
-              name="max_price"
-              defaultValue={params.get("max_price") || ""}
-              type="number"
-              step="0.01"
-              min="0"
-              max="999999999.99"
-              inputMode="decimal"
-            />
-          </div>
-          <button className="primary" type="submit">
-            Применить
-          </button>
-        </form>
-      </search>
       {error ? (
         <Problem error={error} retry={retry} />
       ) : !data ? (
@@ -315,18 +262,24 @@ export function Catalog({
               )}
             </div>
           ) : (
-            <div className="grid">
+            <div className="grid results" aria-busy={pending} key={loadedPath}>
               {data.items.map((p, i) => (
                 <article key={p.id}>
-                  <Link className="tile" to={"/products/" + p.id}>
+                  <Link
+                    className="tile"
+                    to={"/products/" + p.id}
+                    state={{ back: pathname + search, preview: p }}
+                  >
                     {p.images.length ? (
-                      <img
-                        src={p.images[0].url}
-                        loading={i > 3 ? "lazy" : "eager"}
-                        alt=""
-                        width="480"
-                        height="360"
-                      />
+                      <div className="tile-photo">
+                        <img
+                          src={p.images[0].url}
+                          loading={i > 3 ? "lazy" : "eager"}
+                          alt=""
+                          width="480"
+                          height="360"
+                        />
+                      </div>
                     ) : (
                       <div className="placeholder">
                         <ImageOff />

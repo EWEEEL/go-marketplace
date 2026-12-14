@@ -76,20 +76,30 @@ export function message(e: unknown) {
     : "Сервер недоступен. Проверьте подключение.";
 }
 
-export function useLoad<T>(path: string) {
-  const [state, set] = useState<{ data?: T; error?: string }>({});
+export function useLoad<T>(path: string, preview?: T) {
+  const [state, set] = useState<{
+    data?: T;
+    error?: string;
+    loadedPath?: string;
+  }>({ data: preview });
   const [tick, refresh] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    set({});
+    // Keep the previous results on screen while the next filter is loading.
+    set((prev) => (prev.error ? {} : prev));
     api<T>(path, "GET", undefined, controller.signal)
       .then((data) => {
-        if (!controller.signal.aborted) set({ data });
+        if (!controller.signal.aborted) set({ data, loadedPath: path });
       })
       .catch((e) => {
-        if (!controller.signal.aborted) set({ error: message(e) });
+        if (!controller.signal.aborted)
+          set({ error: message(e), loadedPath: path });
       });
     return () => controller.abort();
   }, [path, tick]);
-  return { ...state, retry: () => refresh((n) => n + 1) };
+  return {
+    ...state,
+    pending: state.loadedPath !== path,
+    retry: () => refresh((n) => n + 1),
+  };
 }

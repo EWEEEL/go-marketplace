@@ -218,7 +218,6 @@ select:user-invalid {
 .toolbar,
 .caption,
 .meta,
-.filters,
 .pair {
   display: flex;
   align-items: center;
@@ -236,6 +235,8 @@ h1 {
   line-height: 1.18;
 }
 .controls {
+  position: relative;
+  margin-left: auto;
   flex-wrap: wrap;
   gap: var(--space-sm);
 }
@@ -279,12 +280,6 @@ h1 {
 .sorting button[aria-pressed="true"] {
   color: var(--color-accent);
 }
-.filters {
-  max-width: 620px;
-  align-items: end;
-  margin: 0 0 28px;
-}
-.filters > div,
 .pair > div {
   flex: 1;
   min-width: 0;
@@ -302,7 +297,7 @@ article {
   display: block;
   color: var(--color-ink);
 }
-.tile img,
+.tile-photo,
 .placeholder,
 .hero {
   width: 100%;
@@ -319,6 +314,14 @@ article {
   flex-direction: column;
   gap: var(--space-md);
   color: var(--color-muted);
+}
+.tile-photo {
+  overflow: hidden;
+}
+.tile-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .tile .caption {
   margin-top: var(--space-sm);
@@ -412,6 +415,7 @@ article .save {
   text-align: center;
 }
 .auth form {
+  gap: var(--space-sm);
   text-align: left;
   margin-bottom: 20px;
 }
@@ -625,7 +629,7 @@ dd {
   .tile .caption {
     margin-top: var(--space-xs);
   }
-  .tile img,
+  .tile-photo,
   .placeholder {
     border-radius: 12px;
   }
@@ -666,13 +670,6 @@ dd {
   .pair {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-  }
-  .filters {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .filters button {
-    grid-column: span 2;
   }
   .pager {
     gap: var(--space-xs);
@@ -775,4 +772,154 @@ input[aria-invalid="true"] {
 }
 .auth .password .icon:hover {
   color: var(--color-accent);
+}
+
+/* Price filter */
+.price-control {
+  min-width: 0;
+}
+.price-toggle {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius);
+}
+.price-toggle span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.price-toggle .secondary {
+  min-width: 0;
+}
+.applied,
+.applied .secondary,
+.remove-price {
+  background: var(--light-accent);
+  color: var(--color-accent);
+}
+.applied .secondary {
+  padding-right: var(--space-2xs);
+}
+.remove-price {
+  width: 36px;
+}
+.remove-price:hover {
+  background: var(--color-paper-3);
+}
+.price-panel {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  top: calc(100% + var(--space-sm));
+  right: 0;
+  width: 356px;
+  padding: var(--space-md) 20px 20px;
+  border-radius: 18px;
+  background: var(--color-paper);
+  box-shadow:
+    var(--lift),
+    0 0 0 1px var(--color-rule);
+  transform-origin: 60% top;
+}
+.price-panel[hidden] {
+  pointer-events: none;
+}
+.price-title,
+.price-actions,
+.price-inputs,
+.presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+  align-items: center;
+}
+.price-title {
+  grid-template-columns: 1fr auto;
+  margin: calc(-1 * var(--space-2xs)) calc(-1 * var(--space-xs)) var(--space-sm)
+    0;
+}
+.price-title h2 {
+  font-size: var(--text-lg);
+}
+.price-title button {
+  width: 40px;
+  color: var(--color-muted);
+}
+.price-title button:hover,
+.reset-price:hover {
+  background: var(--color-paper-2);
+}
+.price-panel label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.amount {
+  position: relative;
+}
+.amount input {
+  padding: var(--space-xs) 28px var(--space-xs) var(--space-sm);
+  font-variant-numeric: tabular-nums;
+}
+.amount span {
+  position: absolute;
+  top: 50%;
+  right: var(--space-sm);
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--color-muted);
+}
+.presets {
+  gap: var(--space-xs);
+  margin-top: var(--space-md);
+}
+.presets button {
+  background: var(--color-paper-2);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.presets button[aria-pressed="true"] {
+  color: var(--color-accent);
+  background: var(--light-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+.price-actions {
+  margin-top: 20px;
+  grid-template-columns: 1fr 1.4fr;
+}
+#price-error {
+  font-size: var(--text-sm);
+  margin-top: var(--space-xs);
+}
+@media (max-width: 48rem) {
+  .price-panel {
+    width: min(356px, 100%);
+    right: auto;
+    left: 0;
+    transform-origin: 20% top;
+  }
+  .price-control {
+    max-width: 100%;
+  }
+  .controls .textlink {
+    width: auto;
+    min-height: 40px;
+  }
+}
+@media (max-width: 24rem) {
+  .price-panel {
+    padding: var(--space-sm);
+  }
+  .presets button {
+    font-size: var(--text-xs);
+  }
+  .amount input {
+    padding-left: var(--space-xs);
+  }
+}
+@media (max-height: 36rem) {
+  .price-panel {
+    max-height: 80dvh;
+    overflow: auto;
+  }
 }
