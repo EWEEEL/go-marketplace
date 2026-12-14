@@ -117,7 +117,7 @@ func integer(v url.Values, key string, def, max int) (int, error) {
 func filters(v url.Values) (db.ListProductsParams, int, error) {
 	p := db.ListProductsParams{MaxPrice: maxPrice, Ordering: v.Get("sort")}
 	switch p.Ordering {
-	case "", "newest", "oldest", "price_asc", "price_desc":
+	case "", "relevance", "newest", "oldest", "price_asc", "price_desc":
 	default:
 		return p, 0, bad("Неизвестный порядок сортировки")
 	}
@@ -126,7 +126,19 @@ func filters(v url.Values) (db.ListProductsParams, int, error) {
 		return p, 0, bad("Проверьте поисковый запрос")
 	}
 	if term != "" {
-		p.Pattern = "%" + strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(term) + "%"
+		p.Term = term
+		if p.Ordering == "" {
+			p.Ordering = "relevance"
+		}
+		esc := strings.NewReplacer("\\", "\\\\", "%", "\\%", "_", "\\_")
+		for _, word := range strings.Fields(term) {
+			pattern := "%" + esc.Replace(word) + "%"
+			// Keep one explicit ILIKE predicate for the trigram index.
+			if len(pattern) > len(p.Needle) {
+				p.Needle = pattern
+			}
+			p.Patterns = append(p.Patterns, pattern)
+		}
 	}
 	cat, err := integer(v, "category_id", 0, 2147483647)
 	if err != nil {

@@ -91,43 +91,60 @@ func (q *Queries) ListCategories(ctx context.Context) ([]Category, error) {
 }
 
 const listProducts = `-- name: ListProducts :many
-SELECT p.id, p.title, p.description, p.price_kopecks, p.seller_id, p.category_id, p.created_at, c.name AS category_name,
+SELECT p.id, p.title, p.description, p.price_kopecks, p.seller_id, p.category_id, p.created_at, p.updated_at, c.name AS category_name, u.username AS seller_name,
+       COALESCE(a.id,0)::bigint AS avatar_id,
        ARRAY(SELECT i.id FROM images i WHERE i.product_id = p.id ORDER BY i.id)::bigint[] AS image_ids,
        EXISTS (SELECT 1 FROM favorites f WHERE f.product_id = p.id AND f.user_id = $1::bigint) AS favorite
 FROM products p
+JOIN users u ON u.id = p.seller_id
+LEFT JOIN avatars a ON a.user_id = u.id
 JOIN categories c ON c.id = p.category_id
 WHERE ($2::bigint = 0 OR p.id = $2)
   AND ($3::bigint = 0 OR p.seller_id = $3)
   AND ($4::integer = 0 OR p.category_id = $4)
-  AND ($5::text = '' OR p.title ILIKE $5 ESCAPE '!')
-  AND p.price_kopecks BETWEEN $6::bigint AND $7::bigint
-  AND (NOT $8::boolean OR EXISTS (
+  AND (
+      $5::text = ''
+      OR (p.title ILIKE $6::text AND p.title ILIKE ALL ($7::text[]))
+      OR ($5 !~ '[%_!]' AND to_tsvector('russian', p.title) @@ plainto_tsquery('russian', $5))
+  )
+  AND p.price_kopecks BETWEEN $8::bigint AND $9::bigint
+  AND (NOT $10::boolean OR EXISTS (
         SELECT 1 FROM favorites f WHERE f.product_id = p.id AND f.user_id = $1))
-ORDER BY CASE WHEN $9::text = 'price_asc' THEN p.price_kopecks END ASC,
-         CASE WHEN $9 = 'price_desc' THEN p.price_kopecks END DESC,
-         CASE WHEN $9 = 'oldest' THEN p.created_at END ASC,
-         CASE WHEN $9 = 'oldest' THEN p.id END ASC,
+ORDER BY CASE WHEN $11::text = 'price_asc' THEN p.price_kopecks END ASC,
+         CASE WHEN $11 = 'price_desc' THEN p.price_kopecks END DESC,
+         CASE WHEN $11 = 'oldest' THEN p.created_at END ASC,
+         CASE WHEN $11 = 'oldest' THEN p.id END ASC,
+         CASE WHEN $11 = 'relevance' THEN
+            CASE WHEN lower(p.title) = lower($5) THEN 3
+                 WHEN strpos(lower(p.title), lower($5)) > 0 THEN 2
+                 ELSE 1 END END DESC,
+         CASE WHEN $11 = 'relevance'
+              THEN ts_rank_cd(to_tsvector('russian',p.title),plainto_tsquery('russian',$5)) END DESC,
          p.created_at DESC, p.id DESC
-LIMIT $11::integer OFFSET $10::bigint
+LIMIT $13::integer OFFSET $12::bigint
 `
 
 type ListProductsParams struct {
-	Viewer        int64  `json:"viewer"`
-	ProductID     int64  `json:"product_id"`
-	Seller        int64  `json:"seller"`
-	Category      int32  `json:"category"`
-	Pattern       string `json:"pattern"`
-	MinPrice      int64  `json:"min_price"`
-	MaxPrice      int64  `json:"max_price"`
-	OnlyFavorites bool   `json:"only_favorites"`
-	Ordering      string `json:"ordering"`
-	PageOffset    int64  `json:"page_offset"`
-	PageSize      int32  `json:"page_size"`
+	Viewer        int64    `json:"viewer"`
+	ProductID     int64    `json:"product_id"`
+	Seller        int64    `json:"seller"`
+	Category      int32    `json:"category"`
+	Term          string   `json:"term"`
+	Needle        string   `json:"needle"`
+	Patterns      []string `json:"patterns"`
+	MinPrice      int64    `json:"min_price"`
+	MaxPrice      int64    `json:"max_price"`
+	OnlyFavorites bool     `json:"only_favorites"`
+	Ordering      string   `json:"ordering"`
+	PageOffset    int64    `json:"page_offset"`
+	PageSize      int32    `json:"page_size"`
 }
 
 type ListProductsRow struct {
 	Product      Product `json:"product"`
 	CategoryName string  `json:"category_name"`
+	SellerName   string  `json:"seller_name"`
+	AvatarID     int64   `json:"avatar_id"`
 	ImageIds     []int64 `json:"image_ids"`
 	Favorite     bool    `json:"favorite"`
 }
@@ -138,7 +155,9 @@ func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]L
 		arg.ProductID,
 		arg.Seller,
 		arg.Category,
-		arg.Pattern,
+		arg.Term,
+		arg.Needle,
+		arg.Patterns,
 		arg.MinPrice,
 		arg.MaxPrice,
 		arg.OnlyFavorites,
@@ -161,7 +180,10 @@ func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]L
 			&i.Product.SellerID,
 			&i.Product.CategoryID,
 			&i.Product.CreatedAt,
+			&i.Product.UpdatedAt,
 			&i.CategoryName,
+			&i.SellerName,
+			&i.AvatarID,
 			&i.ImageIds,
 			&i.Favorite,
 		); err != nil {
@@ -212,7 +234,7 @@ func (q *Queries) RemoveFavorite(ctx context.Context, arg RemoveFavoriteParams) 
 }
 
 const updateProduct = `-- name: UpdateProduct :execrows
-UPDATE products SET title = $1, description = $2, price_kopecks = $3, category_id = $4
+UPDATE products SET updated_at = now(), title = $1, description = $2, price_kopecks = $3, category_id = $4
 WHERE id = $5 AND seller_id = $6
 `
 

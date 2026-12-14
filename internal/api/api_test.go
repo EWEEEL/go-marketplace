@@ -32,7 +32,7 @@ func TestMoney(t *testing.T) {
 func TestFilters(t *testing.T) {
 	p, page, err := filters(url.Values{"q": {"  100%_! "}, "category_id": {"3"}, "min_price": {"10.25"}, "page": {"3"}, "limit": {"5"}})
 	require.NoError(t, err)
-	require.Equal(t, "%100!%!_!!%", p.Pattern)
+	require.Equal(t, []string{"%100\\%\\_!%"}, p.Patterns)
 	require.Equal(t, int64(1025), p.MinPrice)
 	require.Equal(t, int32(3), p.Category)
 	require.Equal(t, 3, page)
