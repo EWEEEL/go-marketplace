@@ -7,15 +7,17 @@ package db
 
 import (
 	"context"
+	"time"
 )
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email
+INSERT INTO users (email, password_hash, username) VALUES ($1,$2,$3) RETURNING id, email
 `
 
 type CreateUserParams struct {
 	Email        string `json:"email"`
 	PasswordHash string `json:"password_hash"`
+	Username     string `json:"username"`
 }
 
 type CreateUserRow struct {
@@ -24,7 +26,7 @@ type CreateUserRow struct {
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error) {
-	row := q.db.QueryRow(ctx, createUser, arg.Email, arg.PasswordHash)
+	row := q.db.QueryRow(ctx, createUser, arg.Email, arg.PasswordHash, arg.Username)
 	var i CreateUserRow
 	err := row.Scan(&i.ID, &i.Email)
 	return i, err
@@ -61,4 +63,64 @@ func (q *Queries) FindUser(ctx context.Context, email string) (FindUserRow, erro
 	var i FindUserRow
 	err := row.Scan(&i.ID, &i.Email, &i.PasswordHash)
 	return i, err
+}
+
+const seller = `-- name: Seller :one
+SELECT u.id, u.username, u.created_at, u.city, u.bio, u.telegram,
+       COALESCE(a.id,0)::bigint AS avatar_id,
+       (SELECT count(*) FROM products p WHERE p.seller_id=u.id)::bigint AS product_count
+FROM users u LEFT JOIN avatars a ON a.user_id=u.id WHERE u.id=$1
+`
+
+type SellerRow struct {
+	ID           int64     `json:"id"`
+	Username     string    `json:"username"`
+	CreatedAt    time.Time `json:"created_at"`
+	City         string    `json:"city"`
+	Bio          string    `json:"bio"`
+	Telegram     string    `json:"telegram"`
+	AvatarID     int64     `json:"avatar_id"`
+	ProductCount int64     `json:"product_count"`
+}
+
+func (q *Queries) Seller(ctx context.Context, id int64) (SellerRow, error) {
+	row := q.db.QueryRow(ctx, seller, id)
+	var i SellerRow
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.CreatedAt,
+		&i.City,
+		&i.Bio,
+		&i.Telegram,
+		&i.AvatarID,
+		&i.ProductCount,
+	)
+	return i, err
+}
+
+const updateProfile = `-- name: UpdateProfile :execrows
+UPDATE users SET username=$1, city=$2, bio=$3, telegram=$4 WHERE id=$5
+`
+
+type UpdateProfileParams struct {
+	Username string `json:"username"`
+	City     string `json:"city"`
+	Bio      string `json:"bio"`
+	Telegram string `json:"telegram"`
+	ID       int64  `json:"id"`
+}
+
+func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateProfile,
+		arg.Username,
+		arg.City,
+		arg.Bio,
+		arg.Telegram,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

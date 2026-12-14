@@ -49,7 +49,7 @@ func Seed(ctx context.Context, pool *pgxpool.Pool, b *storage.Bucket) error {
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
-	user, err := q.CreateUser(ctx, db.CreateUserParams{Email: email, PasswordHash: "disabled"})
+	user, err := q.CreateUser(ctx, db.CreateUserParams{Email: email, Username: "Команда LABS", PasswordHash: "disabled"})
 	if err != nil {
 		return err
 	}

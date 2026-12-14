@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"net/http"
 	"net/mail"
@@ -55,7 +56,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request, _ int64) error
 	if err != nil {
 		return err
 	}
-	user, err := s.users.CreateUser(r.Context(), db.CreateUserParams{Email: c.Email, PasswordHash: string(hash)})
+	user, err := s.users.CreateUser(r.Context(), db.CreateUserParams{Email: c.Email, Username: "Продавец " + rand.Text()[:8], PasswordHash: string(hash)})
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "23505" {
 		return registrationError(w, 409, "email", "Эта почта уже зарегистрирована. Войдите или укажите другую почту.")

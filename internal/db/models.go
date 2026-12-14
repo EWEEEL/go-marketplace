@@ -8,6 +8,14 @@ import (
 	"time"
 )
 
+type Avatar struct {
+	ID          int64  `json:"id"`
+	UserID      int64  `json:"user_id"`
+	ObjectKey   string `json:"object_key"`
+	ContentType string `json:"content_type"`
+	SizeBytes   int64  `json:"size_bytes"`
+}
+
 type Category struct {
 	ID   int32  `json:"id"`
 	Name string `json:"name"`
@@ -39,6 +47,15 @@ type Product struct {
 	SellerID     int64     `json:"seller_id"`
 	CategoryID   int32     `json:"category_id"`
 	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+type Session struct {
+	ID        int64     `json:"id"`
+	UserID    int64     `json:"user_id"`
+	TokenHash []byte    `json:"token_hash"`
+	CreatedAt time.Time `json:"created_at"`
+	ExpiresAt time.Time `json:"expires_at"`
 }
 
 type User struct {
@@ -46,4 +63,8 @@ type User struct {
 	Email        string    `json:"email"`
 	PasswordHash string    `json:"password_hash"`
 	CreatedAt    time.Time `json:"created_at"`
+	Username     string    `json:"username"`
+	City         string    `json:"city"`
+	Bio          string    `json:"bio"`
+	Telegram     string    `json:"telegram"`
 }
