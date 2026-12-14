@@ -1,0 +1,633 @@
+openapi: 3.0.3
+info:
+  title: Полка
+  version: 1.0.0
+  description: Войдите или зарегистрируйтесь, затем передайте access_token через Bearer. Цены указаны в рублях.
+servers:
+  - url: http://localhost:8088
+paths:
+  /healthz:
+    get:
+      summary: Проверить PostgreSQL и MinIO
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+  /api/auth/register:
+    post:
+      summary: Зарегистрироваться
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credentials"
+      responses:
+        "201":
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "400":
+          $ref: "#/components/responses/Failure"
+        "409":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+  /api/auth/login:
+    post:
+      summary: Войти
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credentials"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "401":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+  /api/me:
+    get:
+      summary: Текущий пользователь
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+  /api/categories:
+    get:
+      summary: Категории
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Categories"
+        default:
+          $ref: "#/components/responses/Failure"
+  /api/products:
+    get:
+      summary: Поиск по каталогу
+      security:
+        - {}
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/q"
+        - $ref: "#/components/parameters/category_id"
+        - $ref: "#/components/parameters/min_price"
+        - $ref: "#/components/parameters/max_price"
+        - $ref: "#/components/parameters/page"
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/sort"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Page"
+        "400":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+    post:
+      summary: Создать объявление
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "400":
+          $ref: "#/components/responses/Failure"
+        "401":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+  /api/products/{id}:
+    get:
+      summary: Получить товар
+      security:
+        - {}
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+    put:
+      summary: Заменить поля своего товара
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "400":
+          $ref: "#/components/responses/Failure"
+        "401":
+          $ref: "#/components/responses/Failure"
+        "403":
+          $ref: "#/components/responses/Failure"
+        "404":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+    delete:
+      summary: Удалить товар вместе с фотографиями
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      responses:
+        "204":
+          description: Операция выполнена
+        "401":
+          $ref: "#/components/responses/Failure"
+        "403":
+          $ref: "#/components/responses/Failure"
+        "404":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+  /api/products/{id}/images:
+    post:
+      summary: Загрузить один JPEG или PNG до 5 МиБ
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Photo"
+        "400":
+          $ref: "#/components/responses/Failure"
+        "401":
+          $ref: "#/components/responses/Failure"
+        "403":
+          $ref: "#/components/responses/Failure"
+        "404":
+          $ref: "#/components/responses/Failure"
+        "409":
+          $ref: "#/components/responses/Failure"
+        "413":
+          $ref: "#/components/responses/Failure"
+        "415":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+  /api/products/{id}/images/{image}:
+    delete:
+      summary: Удалить фотографию товара
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/image"
+      responses:
+        "204":
+          description: Операция выполнена
+        "401":
+          $ref: "#/components/responses/Failure"
+        "403":
+          $ref: "#/components/responses/Failure"
+        "404":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+  /api/images/{image}:
+    get:
+      summary: Получить файл по ID
+      parameters:
+        - $ref: "#/components/parameters/image"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+  /api/me/products:
+    get:
+      summary: Мои объявления
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/q"
+        - $ref: "#/components/parameters/category_id"
+        - $ref: "#/components/parameters/min_price"
+        - $ref: "#/components/parameters/max_price"
+        - $ref: "#/components/parameters/page"
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/sort"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Page"
+        "401":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+  /api/me/favorites:
+    get:
+      summary: Моё избранное
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/q"
+        - $ref: "#/components/parameters/category_id"
+        - $ref: "#/components/parameters/min_price"
+        - $ref: "#/components/parameters/max_price"
+        - $ref: "#/components/parameters/page"
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/sort"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Page"
+        "401":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+  /api/products/{id}/favorite:
+    put:
+      summary: Добавить в избранное
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      responses:
+        "204":
+          description: Операция выполнена
+        "401":
+          $ref: "#/components/responses/Failure"
+        "404":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+    delete:
+      summary: Убрать из избранного
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      responses:
+        "204":
+          description: Операция выполнена
+        "401":
+          $ref: "#/components/responses/Failure"
+        "404":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    id:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    image:
+      in: path
+      name: image
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    q:
+      in: query
+      name: q
+      schema:
+        type: string
+        maxLength: 120
+    category_id:
+      in: query
+      name: category_id
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    min_price:
+      in: query
+      name: min_price
+      schema:
+        type: number
+        minimum: 0
+        maximum: 999999999.99
+        multipleOf: 0.01
+    max_price:
+      in: query
+      name: max_price
+      schema:
+        type: number
+        minimum: 0
+        maximum: 999999999.99
+        multipleOf: 0.01
+    page:
+      in: query
+      name: page
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        default: 1
+        maximum: 1000000
+    limit:
+      in: query
+      name: limit
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+        default: 12
+        maximum: 50
+    sort:
+      in: query
+      name: sort
+      schema:
+        type: string
+        enum:
+          - newest
+          - oldest
+          - price_asc
+          - price_desc
+        default: newest
+  responses:
+    Failure:
+      description: Ошибка запроса или сервера
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Credentials:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 8
+          description: До 72 байт при кодировании в UTF-8
+    User:
+      type: object
+      required:
+        - id
+        - email
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        email:
+          type: string
+          format: email
+    Session:
+      type: object
+      required:
+        - user
+        - access_token
+        - expires_at
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        access_token:
+          type: string
+        expires_at:
+          type: integer
+          format: int64
+          description: Unix time в секундах
+    Category:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        name:
+          type: string
+    Categories:
+      type: array
+      items:
+        $ref: "#/components/schemas/Category"
+    Photo:
+      type: object
+      required:
+        - id
+        - url
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        url:
+          type: string
+          example: /api/images/5
+    ProductInput:
+      type: object
+      required:
+        - title
+        - description
+        - price
+        - category_id
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        price:
+          type: number
+          minimum: 0.01
+          maximum: 999999999.99
+          multipleOf: 0.01
+        category_id:
+          type: integer
+          format: int64
+          minimum: 1
+    Product:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - price
+        - category
+        - seller
+        - images
+        - favorite
+        - created_at
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        price:
+          type: number
+          minimum: 0.01
+          maximum: 999999999.99
+          multipleOf: 0.01
+        category:
+          $ref: "#/components/schemas/Category"
+        seller:
+          type: integer
+          format: int64
+          minimum: 1
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/Photo"
+        favorite:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+    Page:
+      type: object
+      required:
+        - items
+        - page
+        - limit
+        - has_more
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Product"
+        page:
+          type: integer
+          format: int64
+          minimum: 1
+        limit:
+          type: integer
+          format: int64
+          minimum: 1
+        has_more:
+          type: boolean
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+    Health:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          example: ok
