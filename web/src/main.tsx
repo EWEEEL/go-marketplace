@@ -25,7 +25,7 @@ import {
   type Category,
 } from "./api";
 import { Catalog, Problem } from "./Catalog";
-import { Profile } from "./Profile";
+import { Profile, EditProfile } from "./Profile";
 import { Avatar } from "./Avatar";
 import { Auth } from "./Auth";
 import { Listing } from "./Listing";
@@ -227,6 +227,12 @@ function App() {
                     navigate("/", { replace: true });
                   }}
                 />
+              }
+            />
+            <Route
+              path="/profile/edit"
+              element={
+                user ? <EditProfile user={user} onChange={setUser} /> : login
               }
             />
             <Route
