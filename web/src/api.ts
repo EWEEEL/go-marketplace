@@ -16,6 +16,13 @@ export type Product = {
 };
 export type Page = { items: Product[]; has_more: boolean; page: number };
 export type Session = { access_token: string; user: User };
+export class ApiError extends Error {
+  field?: "email" | "password";
+  constructor(text: string, field?: string) {
+    super(text);
+    if (field === "email" || field === "password") this.field = field;
+  }
+}
 export const money = new Intl.NumberFormat("ru-RU", {
   style: "currency",
   currency: "RUB",
@@ -58,7 +65,7 @@ export async function api<T>(
       sessionStorage.removeItem("access");
       window.dispatchEvent(new Event("sessionexpired"));
     }
-    throw new Error(data.error || "Не удалось выполнить запрос");
+    throw new ApiError(data.error || "Не удалось выполнить запрос", data.field);
   }
   return data;
 }

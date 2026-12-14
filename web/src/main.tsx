@@ -1,4 +1,8 @@
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type FormEvent,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   HashRouter,
@@ -16,18 +20,10 @@ import {
   Plus,
   LogOut,
   Search,
-  Eye,
-  EyeOff,
 } from "lucide-react";
-import {
-  api,
-  message,
-  useLoad,
-  type User,
-  type Session,
-  type Category,
-} from "./api";
+import { api, useLoad, type User, type Category } from "./api";
 import { Catalog, Problem } from "./Catalog";
+import { Auth } from "./Auth";
 import { Listing } from "./Listing";
 import "@fontsource-variable/manrope";
 
@@ -116,102 +112,6 @@ function Header({ user, logout }: { user?: User; logout: () => void }) {
         </nav>
       </div>
     </header>
-  );
-}
-
-function Auth({
-  register,
-  onLogin,
-}: {
-  register: boolean;
-  onLogin: (user: User) => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [visible, show] = useState(false);
-  const { state } = useLocation();
-  const path = register ? "/auth/register" : "/auth/login";
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError("");
-    setBusy(true);
-    try {
-      const data = await api<Session>(
-        path,
-        "POST",
-        Object.fromEntries(new FormData(e.currentTarget)),
-      );
-      sessionStorage.setItem("access", data.access_token);
-      onLogin(data.user);
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <section className="narrow auth">
-      <h1 id="auth">{register ? "Регистрация" : "Вход в Полку"}</h1>
-      <form
-        className="stack"
-        action={"/api" + path}
-        method="post"
-        aria-labelledby="auth"
-        onSubmit={submit}
-      >
-        <div>
-          <label htmlFor="email">Электронная почта</label>
-          <input
-            name="email"
-            type="email"
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-            autoCorrect="off"
-            id="email"
-            maxLength={254}
-            required
-          />
-        </div>
-        <div>
-          <label htmlFor="password">Пароль</label>
-          <div className="password">
-            <input
-              name="password"
-              id="password"
-              type={visible ? "text" : "password"}
-              required
-              minLength={register ? 8 : undefined}
-              autoComplete={register ? "new-password" : "current-password"}
-              aria-describedby={register ? "hint" : undefined}
-            />
-            <button
-              className="icon"
-              type="button"
-              aria-pressed={visible}
-              aria-label="Показать пароль"
-              onClick={() => show(!visible)}
-            >
-              {visible ? <EyeOff size={19} /> : <Eye size={19} />}
-            </button>
-          </div>
-          {register && (
-            <small id="hint">Минимум 8 символов, максимум 72 байта.</small>
-          )}
-        </div>
-        {error && <p role="alert">{error}</p>}
-        <button type="submit" className="primary" disabled={busy}>
-          {busy ? "Подождите…" : register ? "Создать аккаунт" : "Войти"}
-        </button>
-      </form>
-      <Link
-        className="textlink"
-        state={state}
-        to={register ? "/login" : "/register"}
-      >
-        {register ? "Уже есть аккаунт? Войти" : "Зарегистрироваться"}
-      </Link>
-    </section>
   );
 }
 

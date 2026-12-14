@@ -736,3 +736,43 @@ dd {
     min-height: 48px;
   }
 }
+
+/* Keep room for feedback so the first click on Submit won't miss its target. */
+.feedback {
+  display: flex;
+  gap: var(--space-2xs);
+  align-items: flex-start;
+  line-height: 1.42;
+  min-height: 1.42em;
+  margin-top: var(--space-2xs);
+}
+.feedback svg {
+  flex: none;
+  margin-top: var(--space-3xs);
+}
+.invalid {
+  color: var(--color-error);
+}
+.auth input[aria-invalid="false"] {
+  border-color: var(--line);
+}
+input[aria-invalid="true"] {
+  border-color: var(--color-error);
+  outline-color: var(--color-error);
+}
+.auth p[role="alert"] {
+  font-size: var(--text-sm);
+}
+.auth button[type="submit"] {
+  margin-top: var(--space-xs);
+}
+.auth .password button {
+  right: var(--space-2xs);
+  inset-block: 0;
+  margin-block: auto;
+  height: 40px;
+  min-height: 40px;
+}
+.auth .password .icon:hover {
+  color: var(--color-accent);
+}
