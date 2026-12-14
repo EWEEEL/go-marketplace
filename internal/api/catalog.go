@@ -170,6 +170,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request, uid int64) error {
 	if r.Pattern == "GET /api/me/products" {
 		p.Seller = uid
 	}
+	p.OnlyFavorites = r.Pattern == "GET /api/me/favorites"
 	rows, err := s.q.ListProducts(r.Context(), p)
 	if err != nil {
 		return err
@@ -264,6 +265,26 @@ func (s *Server) deleteProduct(w http.ResponseWriter, r *http.Request, uid int64
 	}
 	if n == 0 {
 		return missing
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func (s *Server) favorite(w http.ResponseWriter, r *http.Request, uid int64) error {
+	id, err := pathID(r, "id")
+	if err != nil {
+		return err
+	}
+	if _, err = s.q.ProductOwner(r.Context(), id); err != nil {
+		return err
+	}
+	if r.Method == "PUT" {
+		err = s.q.AddFavorite(r.Context(), db.AddFavoriteParams{UserID: uid, ProductID: id})
+	} else {
+		err = s.q.RemoveFavorite(r.Context(), db.RemoveFavoriteParams{UserID: uid, ProductID: id})
+	}
+	if err != nil {
+		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil

@@ -71,6 +71,9 @@ func (s *Server) Handler(static http.Handler) http.Handler {
 	route("PUT /api/products/{id}", true, s.update)
 	route("DELETE /api/products/{id}", true, s.deleteProduct)
 	route("GET /api/me/products", true, s.list)
+	route("GET /api/me/favorites", true, s.list)
+	route("PUT /api/products/{id}/favorite", true, s.favorite)
+	route("DELETE /api/products/{id}/favorite", true, s.favorite)
 	return observe(m)
 }
 
