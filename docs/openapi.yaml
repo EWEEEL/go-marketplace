@@ -1,10 +1,11 @@
 openapi: 3.0.3
 info:
-  title: Полка
-  version: 1.0.0
-  description: Войдите или зарегистрируйтесь, затем передайте access_token через Bearer. Цены указаны в рублях.
+  title: LABS Маркетплейс
+  version: 1.1.0
+  description: После входа вставьте access_token в Authorize. Срок действия JWT составляет 15 минут. Для обновления
+    браузер передаёт HttpOnly cookie. Прежние адреса без /v1 также поддерживаются. Цены указаны в рублях.
 servers:
-  - url: http://localhost:8088
+  - url: /
 paths:
   /healthz:
     get:
@@ -20,7 +21,9 @@ paths:
           $ref: "#/components/responses/Failure"
         default:
           $ref: "#/components/responses/Failure"
-  /api/auth/register:
+      tags:
+        - Диагностика
+  /api/v1/auth/register:
     post:
       summary: Зарегистрироваться
       requestBody:
@@ -28,7 +31,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/Credentials"
+              $ref: "#/components/schemas/Registration"
       responses:
         "201":
           description: Создано
@@ -42,7 +45,9 @@ paths:
           $ref: "#/components/responses/Failure"
         default:
           $ref: "#/components/responses/Failure"
-  /api/auth/login:
+      tags:
+        - Авторизация
+  /api/v1/auth/login:
     post:
       summary: Войти
       requestBody:
@@ -62,7 +67,9 @@ paths:
           $ref: "#/components/responses/Failure"
         default:
           $ref: "#/components/responses/Failure"
-  /api/me:
+      tags:
+        - Авторизация
+  /api/v1/me:
     get:
       summary: Текущий пользователь
       security:
@@ -78,7 +85,30 @@ paths:
           $ref: "#/components/responses/Failure"
         default:
           $ref: "#/components/responses/Failure"
-  /api/categories:
+      tags:
+        - Профили
+    put:
+      summary: Обновить профиль
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileInput"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        default:
+          $ref: "#/components/responses/Failure"
+      tags:
+        - Профили
+  /api/v1/categories:
     get:
       summary: Категории
       responses:
@@ -90,7 +120,9 @@ paths:
                 $ref: "#/components/schemas/Categories"
         default:
           $ref: "#/components/responses/Failure"
-  /api/products:
+      tags:
+        - Каталог
+  /api/v1/products:
     get:
       summary: Поиск по каталогу
       security:
@@ -115,6 +147,8 @@ paths:
           $ref: "#/components/responses/Failure"
         default:
           $ref: "#/components/responses/Failure"
+      tags:
+        - Каталог
     post:
       summary: Создать объявление
       security:
@@ -138,7 +172,9 @@ paths:
           $ref: "#/components/responses/Failure"
         default:
           $ref: "#/components/responses/Failure"
-  /api/products/{id}:
+      tags:
+        - Каталог
+  /api/v1/products/{id}:
     get:
       summary: Получить товар
       security:
@@ -157,6 +193,8 @@ paths:
           $ref: "#/components/responses/Failure"
         default:
           $ref: "#/components/responses/Failure"
+      tags:
+        - Каталог
     put:
       summary: Заменить поля своего товара
       security:
@@ -186,6 +224,8 @@ paths:
           $ref: "#/components/responses/Failure"
         default:
           $ref: "#/components/responses/Failure"
+      tags:
+        - Каталог
     delete:
       summary: Удалить товар вместе с фотографиями
       security:
@@ -203,7 +243,9 @@ paths:
           $ref: "#/components/responses/Failure"
         default:
           $ref: "#/components/responses/Failure"
-  /api/products/{id}/images:
+      tags:
+        - Каталог
+  /api/v1/products/{id}/images:
     post:
       summary: Загрузить один JPEG или PNG до 5 МиБ
       security:
@@ -245,7 +287,9 @@ paths:
           $ref: "#/components/responses/Failure"
         default:
           $ref: "#/components/responses/Failure"
-  /api/products/{id}/images/{image}:
+      tags:
+        - Фотографии
+  /api/v1/products/{id}/images/{image}:
     delete:
       summary: Удалить фотографию товара
       security:
@@ -264,7 +308,9 @@ paths:
           $ref: "#/components/responses/Failure"
         default:
           $ref: "#/components/responses/Failure"
-  /api/images/{image}:
+      tags:
+        - Фотографии
+  /api/v1/images/{image}:
     get:
       summary: Получить файл по ID
       parameters:
@@ -285,7 +331,9 @@ paths:
           $ref: "#/components/responses/Failure"
         default:
           $ref: "#/components/responses/Failure"
-  /api/me/products:
+      tags:
+        - Фотографии
+  /api/v1/me/products:
     get:
       summary: Мои объявления
       security:
@@ -309,7 +357,9 @@ paths:
           $ref: "#/components/responses/Failure"
         default:
           $ref: "#/components/responses/Failure"
-  /api/me/favorites:
+      tags:
+        - Каталог
+  /api/v1/me/favorites:
     get:
       summary: Моё избранное
       security:
@@ -333,7 +383,9 @@ paths:
           $ref: "#/components/responses/Failure"
         default:
           $ref: "#/components/responses/Failure"
-  /api/products/{id}/favorite:
+      tags:
+        - Избранное
+  /api/v1/products/{id}/favorite:
     put:
       summary: Добавить в избранное
       security:
@@ -349,6 +401,8 @@ paths:
           $ref: "#/components/responses/Failure"
         default:
           $ref: "#/components/responses/Failure"
+      tags:
+        - Избранное
     delete:
       summary: Убрать из избранного
       security:
@@ -364,6 +418,277 @@ paths:
           $ref: "#/components/responses/Failure"
         default:
           $ref: "#/components/responses/Failure"
+      tags:
+        - Избранное
+  /api/v1/auth/refresh:
+    post:
+      summary: Обновить токены по cookie labs_refresh
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        default:
+          $ref: "#/components/responses/Failure"
+      tags:
+        - Авторизация
+  /api/v1/auth/logout:
+    post:
+      summary: Завершить сессию
+      security:
+        - {}
+        - bearer: []
+      responses:
+        "204":
+          description: Выполнено
+        default:
+          $ref: "#/components/responses/Failure"
+      tags:
+        - Авторизация
+  /api/v1/me/avatar:
+    post:
+      summary: Загрузить или заменить аватар
+      security:
+        - bearer: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Photo"
+        "400":
+          $ref: "#/components/responses/Failure"
+        "401":
+          $ref: "#/components/responses/Failure"
+        "403":
+          $ref: "#/components/responses/Failure"
+        "404":
+          $ref: "#/components/responses/Failure"
+        "409":
+          $ref: "#/components/responses/Failure"
+        "413":
+          $ref: "#/components/responses/Failure"
+        "415":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+      tags:
+        - Профили
+    delete:
+      summary: Удалить аватар
+      security:
+        - bearer: []
+      responses:
+        "204":
+          description: Выполнено
+        default:
+          $ref: "#/components/responses/Failure"
+      tags:
+        - Профили
+  /api/v1/avatars/{image}:
+    get:
+      summary: Получить аватар
+      parameters:
+        - $ref: "#/components/parameters/image"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+      tags:
+        - Профили
+  /api/v1/sellers/{id}:
+    get:
+      summary: Публичный профиль продавца
+      parameters:
+        - $ref: "#/components/parameters/id"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Seller"
+        default:
+          $ref: "#/components/responses/Failure"
+      tags:
+        - Профили
+  /api/v1/sellers/{id}/products:
+    get:
+      summary: Объявления продавца
+      security:
+        - {}
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/q"
+        - $ref: "#/components/parameters/category_id"
+        - $ref: "#/components/parameters/min_price"
+        - $ref: "#/components/parameters/max_price"
+        - $ref: "#/components/parameters/page"
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/sort"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Page"
+        default:
+          $ref: "#/components/responses/Failure"
+      tags:
+        - Профили
+  /api/v1/item:
+    get:
+      summary: Поиск по каталогу
+      security:
+        - {}
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/q"
+        - $ref: "#/components/parameters/category_id"
+        - $ref: "#/components/parameters/min_price"
+        - $ref: "#/components/parameters/max_price"
+        - $ref: "#/components/parameters/page"
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/sort"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Page"
+        "400":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+      tags:
+        - Товары · маршруты с занятия
+    post:
+      summary: Создать объявление
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "400":
+          $ref: "#/components/responses/Failure"
+        "401":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+      tags:
+        - Товары · маршруты с занятия
+  /api/v1/item/{id}:
+    get:
+      summary: Получить товар
+      security:
+        - {}
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+      tags:
+        - Товары · маршруты с занятия
+    put:
+      summary: Заменить поля своего товара
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "400":
+          $ref: "#/components/responses/Failure"
+        "401":
+          $ref: "#/components/responses/Failure"
+        "403":
+          $ref: "#/components/responses/Failure"
+        "404":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+      tags:
+        - Товары · маршруты с занятия
+    delete:
+      summary: Удалить товар вместе с фотографиями
+      security:
+        - bearer: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      responses:
+        "204":
+          description: Операция выполнена
+        "401":
+          $ref: "#/components/responses/Failure"
+        "403":
+          $ref: "#/components/responses/Failure"
+        "404":
+          $ref: "#/components/responses/Failure"
+        default:
+          $ref: "#/components/responses/Failure"
+      tags:
+        - Товары · маршруты с занятия
 components:
   securitySchemes:
     bearer:
@@ -393,6 +718,7 @@ components:
       schema:
         type: string
         maxLength: 120
+      description: Части слов в произвольном порядке и словоформы в названии
     category_id:
       in: query
       name: category_id
@@ -440,11 +766,12 @@ components:
       schema:
         type: string
         enum:
+          - relevance
           - newest
           - oldest
           - price_asc
           - price_desc
-        default: newest
+      description: При поиске по умолчанию учитывается релевантность, в остальных случаях сначала идут новые объявления.
   responses:
     Failure:
       description: Ошибка запроса или сервера
@@ -468,18 +795,15 @@ components:
           minLength: 8
           description: До 72 байт при кодировании в UTF-8
     User:
-      type: object
-      required:
-        - id
-        - email
-      properties:
-        id:
-          type: integer
-          format: int64
-          minimum: 1
-        email:
-          type: string
-          format: email
+      allOf:
+        - $ref: "#/components/schemas/Seller"
+        - type: object
+          required:
+            - email
+          properties:
+            email:
+              type: string
+              format: email
     Session:
       type: object
       required:
@@ -523,7 +847,7 @@ components:
           minimum: 1
         url:
           type: string
-          example: /api/images/5
+          example: /api/v1/images/5
     ProductInput:
       type: object
       required:
@@ -561,6 +885,9 @@ components:
         - images
         - favorite
         - created_at
+        - seller_name
+        - seller_avatar
+        - updated_at
       properties:
         id:
           type: integer
@@ -594,6 +921,13 @@ components:
         created_at:
           type: string
           format: date-time
+        seller_name:
+          type: string
+        seller_avatar:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
     Page:
       type: object
       required:
@@ -625,8 +959,13 @@ components:
           type: string
         field:
           type: string
-          enum: [email, password]
-          description: Поле формы регистрации, в котором нужно исправить ошибку
+          enum:
+            - email
+            - password
+            - username
+            - city
+            - bio
+            - telegram
     Health:
       type: object
       required:
@@ -635,3 +974,71 @@ components:
         status:
           type: string
           example: ok
+    ProfileInput:
+      type: object
+      required:
+        - username
+      properties:
+        username:
+          type: string
+          minLength: 2
+          maxLength: 40
+        city:
+          type: string
+          maxLength: 64
+        bio:
+          type: string
+          maxLength: 500
+        telegram:
+          type: string
+          maxLength: 33
+          example: "@labs_user"
+    Seller:
+      type: object
+      required:
+        - id
+        - username
+        - avatar_url
+        - city
+        - bio
+        - telegram
+        - product_count
+        - created_at
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+          minLength: 2
+          maxLength: 40
+        city:
+          type: string
+          maxLength: 64
+        bio:
+          type: string
+          maxLength: 500
+        telegram:
+          type: string
+          maxLength: 33
+          example: "@labs_user"
+        created_at:
+          type: string
+          format: date-time
+        product_count:
+          type: integer
+          format: int64
+        avatar_id:
+          type: integer
+          format: int64
+        avatar_url:
+          type: string
+    Registration:
+      allOf:
+        - $ref: "#/components/schemas/Credentials"
+        - type: object
+          properties:
+            username:
+              type: string
+              minLength: 2
+              maxLength: 40

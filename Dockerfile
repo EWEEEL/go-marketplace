@@ -3,6 +3,7 @@ WORKDIR /web
 COPY web/package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY web/ .
+COPY docs/openapi.yaml /docs/openapi.yaml
 RUN npm run build
 
 FROM golang:1.27-alpine AS source
