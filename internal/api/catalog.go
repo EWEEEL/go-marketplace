@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -100,6 +101,89 @@ func (s *Server) categories(w http.ResponseWriter, r *http.Request, _ int64) err
 		return err
 	}
 	return send(w, 200, c)
+}
+
+func integer(v url.Values, key string, def, max int) (int, error) {
+	if !v.Has(key) {
+		return def, nil
+	}
+	n, err := strconv.Atoi(v.Get(key))
+	if err != nil || n < 1 || n > max {
+		return 0, bad("Проверьте параметр " + key)
+	}
+	return n, nil
+}
+
+func filters(v url.Values) (db.ListProductsParams, int, error) {
+	p := db.ListProductsParams{MaxPrice: maxPrice, Ordering: v.Get("sort")}
+	switch p.Ordering {
+	case "", "newest", "oldest", "price_asc", "price_desc":
+	default:
+		return p, 0, bad("Неизвестный порядок сортировки")
+	}
+	term := strings.TrimSpace(v.Get("q"))
+	if utf8.RuneCountInString(term) > 120 || !utf8.ValidString(term) || strings.ContainsRune(term, 0) {
+		return p, 0, bad("Проверьте поисковый запрос")
+	}
+	if term != "" {
+		p.Pattern = "%" + strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(term) + "%"
+	}
+	cat, err := integer(v, "category_id", 0, 2147483647)
+	if err != nil {
+		return p, 0, err
+	}
+	p.Category = int32(cat)
+	if v.Has("min_price") {
+		p.MinPrice, err = kopecks(v.Get("min_price"))
+		if err != nil {
+			return p, 0, err
+		}
+	}
+	if v.Has("max_price") {
+		p.MaxPrice, err = kopecks(v.Get("max_price"))
+		if err != nil {
+			return p, 0, err
+		}
+	}
+	if p.MaxPrice < p.MinPrice {
+		return p, 0, bad("Минимальная цена выше максимальной")
+	}
+	page, err := integer(v, "page", 1, 1000000)
+	if err != nil {
+		return p, 0, err
+	}
+	size, err := integer(v, "limit", 12, 50)
+	if err != nil {
+		return p, 0, err
+	}
+	p.PageOffset = int64(page-1) * int64(size)
+	p.PageSize = int32(size + 1)
+	return p, page, nil
+}
+
+func (s *Server) list(w http.ResponseWriter, r *http.Request, uid int64) error {
+	p, page, err := filters(r.URL.Query())
+	if err != nil {
+		return err
+	}
+	p.Viewer = uid
+	if r.Pattern == "GET /api/me/products" {
+		p.Seller = uid
+	}
+	rows, err := s.q.ListProducts(r.Context(), p)
+	if err != nil {
+		return err
+	}
+	limit := int(p.PageSize) - 1
+	more := len(rows) > limit
+	if more {
+		rows = rows[:limit]
+	}
+	items := make([]productView, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, view(row))
+	}
+	return send(w, 200, map[string]any{"items": items, "page": page, "limit": limit, "has_more": more})
 }
 
 func (s *Server) one(w http.ResponseWriter, ctx context.Context, uid, id int64, status int) error {
