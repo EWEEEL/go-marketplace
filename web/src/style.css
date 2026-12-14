@@ -861,6 +861,8 @@ input[aria-invalid="true"] {
   top: calc(100% + var(--space-sm));
   right: 0;
   width: 356px;
+  max-height: calc(100dvh - 60px);
+  overflow: auto;
   padding: var(--space-md) 20px 20px;
   border-radius: 18px;
   background: var(--color-paper);

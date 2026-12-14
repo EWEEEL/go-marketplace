@@ -44,6 +44,7 @@ export function PriceFilter({
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const first = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(applied);
@@ -73,6 +74,26 @@ export function PriceFilter({
       document.removeEventListener("focusin", outside);
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    // A seller's bio can push the price controls below the fold on mobile.
+    const frame = requestAnimationFrame(() => {
+      const element = panel.current;
+      if (!element) return;
+      const bottom =
+        element.getBoundingClientRect().top + element.offsetHeight + 20;
+      if (bottom > window.innerHeight) {
+        window.scrollBy({
+          top: bottom - window.innerHeight,
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "instant"
+            : "smooth",
+        });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, error]);
 
   function close() {
     setOpen(false);
@@ -138,7 +159,9 @@ export function PriceFilter({
       <div
         role="dialog"
         aria-labelledby="price-title"
+        ref={panel}
         hidden={!open}
+        inert={!open}
         className="price-panel"
         id="price-panel"
       >
