@@ -19,10 +19,12 @@ jobs:
         run: |
           test -z "$(gofmt -l cmd internal sql integration)"
           go mod verify
-          go vet -tags=integration ./...
+          go vet -tags=integration,testcontainers ./...
           go test -race ./...
-      - name: PostgreSQL and MinIO integration
+      - name: PostgreSQL and MinIO via Compose
         run: docker compose -f compose.test.yaml up --build --abort-on-container-exit --exit-code-from tests
+      - name: PostgreSQL and MinIO via Testcontainers
+        run: go test -count=1 -tags=testcontainers -timeout=20m -v ./integration
       - name: Build and start the application
         run: |
           docker compose up -d --wait --build app
