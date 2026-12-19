@@ -15,7 +15,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -41,17 +40,24 @@ type result struct {
 	Items    []result `json:"items"`
 }
 
-func TestMarketplace(t *testing.T) {
+type testServices struct {
+	databaseURL   string
+	minioEndpoint string
+	accessKey     string
+	secretKey     string
+}
+
+func runMarketplace(t *testing.T, services testServices) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
 	defer cancel()
-	require.NotEmpty(t, os.Getenv("TEST_DATABASE_URL"))
-	pool, err := pgxpool.New(ctx, os.Getenv("TEST_DATABASE_URL"))
+	pool, err := pgxpool.New(ctx, services.databaseURL)
 	require.NoError(t, err)
 	defer pool.Close()
 	require.NoError(t, schema.Migrate(ctx, pool))
 	require.NoError(t, schema.Migrate(ctx, pool))
 	q := db.New(pool)
-	bucket, err := storage.Open(ctx, os.Getenv("TEST_MINIO_ENDPOINT"), "tester", "test-only", "test-images", false)
+	bucket, err := storage.Open(ctx, services.minioEndpoint, services.accessKey, services.secretKey, "test-images", false)
 	require.NoError(t, err)
 	app := handler.New(pool, bucket, config.Config{JWTKey: []byte(rand.Text() + rand.Text())})
 	server := httptest.NewServer(app.Handler(http.NotFoundHandler()))
